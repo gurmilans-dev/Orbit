@@ -1,0 +1,156 @@
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--orbit-text-secondary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.account-identity {
+  padding: 1rem;
+  border: 1px solid var(--orbit-border);
+  border-radius: var(--radius-surface);
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+.account-migration,
+.account-conflicts {
+  margin-top: 1.5rem;
+}
+.account-migration p {
+  margin-block: 0.5rem 1rem;
+  color: var(--orbit-text-secondary);
+  max-width: 65ch;
+}
+.account-form {
+  padding: 1.25rem;
+}
+.account-form .form-field {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.account-form input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  color: var(--orbit-text);
+  background: var(--orbit-surface);
+  border: 1px solid var(--orbit-control-border);
+  border-radius: var(--radius-control);
+}
+.account-conflicts ul {
+  list-style: none;
+  padding: 0;
+}
+.account-conflicts li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--orbit-border);
+}
+.conflict-comparison {
+  max-height: 50dvh;
+  overflow-y: auto;
+  padding: 1rem;
+}
+.conflict-comparison h3 {
+  overflow-wrap: anywhere;
+  margin-bottom: 0.75rem;
+}
+.conflict-versions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.conflict-versions > div {
+  min-width: 0;
+  background: var(--orbit-surface-secondary);
+  padding: 0.75rem;
+  border-radius: var(--radius-control);
+}
+.conflict-versions pre {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.conflict-versions dl > div {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--orbit-border);
+}
+.conflict-versions dt {
+  font-size: 0.75rem;
+  color: var(--orbit-text-secondary);
+}
+.conflict-versions dd {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comparison-changed dd {
+  font-weight: 600;
+}
+.installation-help {
+  margin-block: 1rem;
+}
+.installation-help details {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--orbit-border);
+}
+.installation-help summary {
+  cursor: pointer;
+  min-height: 2rem;
+}
+.installation-help p {
+  max-width: 65ch;
+  margin-top: 0.5rem;
+  color: var(--orbit-text-secondary);
+}
+.installation-update {
+  padding: 1rem;
+  border-radius: var(--radius-surface);
+  background: var(--orbit-sun-subtle);
+  color: var(--orbit-text);
+}
+@media (max-width: 480px) {
+  .conflict-versions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-conflicts li {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+.account-email-result {
+  display: grid;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.account-email-result .dialog-actions {
+  margin-top: 0.25rem;
+}
+.account-email-result > svg {
+  color: var(--orbit-success);
+}
+.account-progress {
+  color: var(--orbit-text-secondary);
+  font-size: 0.875rem;
+}
+.account-pending .button-icon {
+  animation: account-spin 1s linear infinite;
+}
+@keyframes account-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-pending .button-icon {
+    animation: none;
+  }
+}

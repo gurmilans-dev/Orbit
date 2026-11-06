@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "types": ["vite/client"]
+  },
+  "include": [
+    "service-worker/**/*.ts",
+    "src/notifications/device-db.ts",
+    "src/notifications/push-handler.ts",
+    "shared/**/*.ts"
+  ]
+}

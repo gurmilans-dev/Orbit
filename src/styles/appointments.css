@@ -1,0 +1,91 @@
+.appointment-extras > details {
+  border-top: 1px solid var(--orbit-border);
+  padding-block: 0.75rem;
+}
+.appointment-extras summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  display: list-item;
+  font-weight: 550;
+}
+.appointment-field-row {
+  padding: 0.75rem;
+  margin-block: 0.75rem;
+  border: 1px solid var(--orbit-border);
+  border-radius: var(--radius-control);
+  min-width: 0;
+}
+.appointment-field-row legend {
+  padding-inline: 0.25rem;
+  font-size: 0.8125rem;
+}
+.reminder-custom-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.reminder-custom-fields :is(input, select) {
+  min-width: 0;
+  width: 100%;
+}
+@media (max-width: 767px) {
+  .reminder-fields :is(input, select, button) {
+    scroll-margin-block: 1rem 10rem;
+  }
+}
+.appointment-field-row > .button,
+.appointment-extras > details > .button {
+  margin-top: 0.5rem;
+}
+.appointment-detail li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.appointment-title {
+  font-weight: 550;
+  color: var(--orbit-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.appointment-title:hover {
+  text-decoration: underline;
+}
+.appointment-detail {
+  display: grid;
+  gap: 1rem;
+}
+.appointment-detail h3,
+.appointment-detail h4,
+.appointment-detail p {
+  margin: 0;
+}
+.appointment-detail ul {
+  padding-left: 1.25rem;
+}
+.appointment-detail li {
+  margin-block: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.appointment-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.event-join {
+  display: inline-flex;
+  margin-top: 0.5rem;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+.notification-banner {
+  padding: 1rem;
+  border: 1px solid var(--orbit-border);
+  border-radius: var(--radius-surface);
+  margin-bottom: 1rem;
+  background: var(--orbit-surface);
+}
+.notification-banner p {
+  margin-bottom: 0.5rem;
+}

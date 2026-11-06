@@ -1,0 +1,27 @@
+name: orbit-local
+services:
+  mysql:
+    image: orbit-mysql:8.4.13
+    build: ./docker/mysql
+    pull_policy: build
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-orbit-local-root}
+      MYSQL_DATABASE: orbit
+      MYSQL_USER: orbit
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-orbit-local-only}
+    ports: ['127.0.0.1:3308:3306']
+    volumes: [orbit-mysql:/var/lib/mysql]
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent',
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  mailpit:
+    image: axllent/mailpit:v1.33.0@sha256:9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+volumes:
+  orbit-mysql:

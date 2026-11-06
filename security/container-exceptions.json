@@ -1,0 +1,37 @@
+{
+  "expires": "2027-02-04",
+  "namespace": "oracle:distro:oraclelinux:9",
+  "reason": "The Oracle FIPS validation channel uses epoch 10. Installed non-FIPS RPMs contain the fixes; see docs/CONTAINER_AUDIT.md and vendor errata. Match exact installed/fixed versions only.",
+  "rules": [
+    {
+      "id": "ELSA-2026-50075",
+      "name": "openssl",
+      "version": "1:3.5.8-2.0.1.el9_8",
+      "fixed": "10:3.5.1-7.0.1.el9_7_fips"
+    },
+    {
+      "id": "ELSA-2026-50075",
+      "name": "openssl-libs",
+      "version": "1:3.5.8-2.0.1.el9_8",
+      "fixed": "10:3.5.1-7.0.1.el9_7_fips"
+    },
+    {
+      "id": "ELSA-2026-500448",
+      "name": "openssl",
+      "version": "1:3.5.8-2.0.1.el9_8",
+      "fixed": "10:3.5.8-2.0.1.el9_8_fips"
+    },
+    {
+      "id": "ELSA-2026-500448",
+      "name": "openssl-libs",
+      "version": "1:3.5.8-2.0.1.el9_8",
+      "fixed": "10:3.5.8-2.0.1.el9_8_fips"
+    },
+    {
+      "id": "ELSA-2026-50346",
+      "name": "gnutls",
+      "version": "3.8.10-9.el9_8",
+      "fixed": "10:3.8.10-4.el9_8_fips"
+    }
+  ]
+}

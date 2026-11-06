@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/repository-check.mjs message "$1"
