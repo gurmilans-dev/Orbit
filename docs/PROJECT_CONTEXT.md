@@ -9,6 +9,69 @@ scores, streaks or productivity pressure.
 
 ## Current development phase
 
+**Delete from appointment details — implemented and installed (2026-11-13).**
+The owner explicitly requested Delete in the detail opened from Calendar. Added
+the existing red/trash Delete action alongside Close/Edit in
+`src/features/calendar/AppointmentRoute.tsx`, reusing `ConfirmDialog`, translated
+labels and `deleteCalendarEvent`. Cancel/Escape restores focus to Delete; failures
+retain the record for retry; success closes the detail and clears its URL parameters.
+The existing row-menu action and data/sync/schema contracts are unchanged.
+
+`pnpm quality:check` passes (227 unit/component/database and 10 tooling checks,
+formatting, lint, all TypeScript projects, production build and distribution audit).
+The initial scoped three-engine browser run had 15 passes and three Italian cases
+blocked at backup export by an English-only test-helper selector. The localized
+helper now accepts the Italian label while preserving its English default; its
+follow-up formatting/ESLint checks pass. The corrected
+`pnpm exec playwright test tests/e2e/appointment-detail-delete.spec.ts --retries=0 --workers=1 --reporter=list --output=test-results/detail-delete-final`
+passes all six new cases across Chromium/Firefox/WebKit, without changing deadlines
+or removing assertions. Together with the 12 passing existing resource/Italian UI/
+CRUD/deletion-error cases from the initial run, this covers 18 unique current cases.
+New cases verify desktop canvas and phone detail entry, confirmation/cancel/Escape,
+focus, 44px targets, axe, failed writes/retry, reload and backup absence after deletion.
+Synthetic mobile/dark/Italian and desktop/light/English screenshots were inspected.
+
+Installed only the verified frontend and restarted the existing API. Local/Tailscale
+health passes; all 27 new distribution files match SHA-256 and all 18 previous hashed
+assets remain served. Live isolated Chromium guest contexts verify creation, detail
+deletion/cancel/focus and reload at 375px Italian/dark and 1440px English/light,
+with zero page errors. No personal workspace was opened or edited. API/reminder worker
+remain active with empty error logs. Rollback distribution:
+`../Orbit/node_modules/.cache/orbit-runtime/detail-delete-2026-11-13T12-50-31-700Z/previous-dist`.
+Ignored live checks/screenshots are in `test-results/runtime-deployment/`.
+Existing PWA windows must close to activate the downloaded update. No backend,
+environment, database, session, source commit or push change. Physical phone,
+manual assistive technology, real push and the full PWA/sync suites were not rerun.
+
+**Distinct mobile Planner views — fixed and installed (2026-11-13).** The owner
+reported identical Calendar/Agenda behavior on the phone. DEC-046 revises the
+responsive day-row selector: below 1024px, Agenda/Elenco displays every day of the
+week; Calendar retains its selected-day fallback and Month its selected-day detail.
+Existing selection/focus, counts and command-bar editors remain; desktop, data and
+sync behavior are unchanged. Source: `src/styles/planner.css`; behavioral coverage:
+`tests/e2e/planner-mobile-views.spec.ts`.
+
+`pnpm quality:check` passes (227 unit/component/database and 10 tooling checks,
+formatting, lint, all TypeScript projects, production build and distribution audit).
+`pnpm exec playwright test tests/e2e/planner-mobile-views.spec.ts tests/e2e/planner.spec.ts --retries=0 --workers=1 --reporter=list --output=test-results/mobile-views`
+passes all 27 cases across Chromium/Firefox/WebKit: four new viewport/language/theme
+variants per engine plus five existing Planner regressions. Coverage includes 320px
+at 200% text, 375px phone, 768px landscape and 1023px; selection/focus, creation,
+view persistence, counts, task records, month switching, reflow and axe checks pass.
+Synthetic 375px/light/Italian and 320px/enlarged/dark screenshots were inspected.
+
+Deployed the verified frontend to the existing installation, retaining the previous
+distribution under its ignored
+`node_modules/.cache/orbit-runtime/mobile-views-2026-11-13T12-38-00-459Z/previous-dist`.
+Local/Tailscale database health passes; all 27 new distribution files match their
+SHA-256 hashes and all 16 previous hashed assets remain available. Live isolated
+Chromium contexts verify distinct views, Month/preferences and offline reload at
+375px Italian/dark and 1440px English/light, with zero page errors. API/reminder
+worker run with empty error logs. No database, environment, backend, session,
+Tailscale configuration, source commit or push change. PWA updates still wait for
+all existing Orbit windows to close. Physical-phone/manual-AT/push delivery were
+not tested; the full three-engine PWA suite was not repeated for this CSS-only fix.
+
 **Installed frontend update — owner-authorized and verified (2026-11-13).**
 The owner subsequently requested the new changes in the existing installation.
 Built this checkout with `pnpm build`; all TypeScript projects and the production

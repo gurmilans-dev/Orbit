@@ -50,12 +50,13 @@ export async function openEventAction(
   await page.getByRole('button', { name: action, exact: true }).click();
 }
 
-export async function downloadBackup(page: Page) {
+export async function downloadBackup(
+  page: Page,
+  exportLabel: 'Export backup' | 'Esporta backup' = 'Export backup',
+) {
   await page.goto('/#/settings');
   const downloading = page.waitForEvent('download');
-  await page
-    .getByRole('button', { name: 'Export backup', exact: true })
-    .click();
+  await page.getByRole('button', { name: exportLabel, exact: true }).click();
   const path = await (await downloading).path();
   if (!path) throw new Error('Missing synthetic backup download');
   const input: unknown = JSON.parse(await readFile(path, 'utf-8'));

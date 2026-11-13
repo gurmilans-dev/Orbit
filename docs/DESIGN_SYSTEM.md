@@ -214,8 +214,9 @@ For each changed screen:
   error surfaces and reduced-motion-aware Lucide progress follow existing tokens.
 - Planner defaults to a desktop weekly calendar with a task strip and timed event
   buttons. Calendar/Agenda/Month switches the presentation, with the full textual weekly agenda
-  retained. Selecting a day scrolls/focuses its agenda region; narrow screens use the
-  selected-day agenda. The calendar scroll region is keyboard reachable.
+  retained. Selecting a day scrolls/focuses its agenda region. On narrow screens,
+  Calendar uses the selected-day agenda; Agenda/Elenco shows the full week (DEC-046).
+  The calendar scroll region is keyboard reachable.
 - Calendar coordinates use exact instants clipped to the local day, with separate
   overlap lanes. DST days retain their real 23/25-hour proportions; detailed labels
   and the agenda carry exact times. Columns whose clock labels differ from the shared
@@ -243,6 +244,12 @@ workspace; editing is explicit. The detail presents the civil date, exact local 
 and viewing zone, notes, a primary Join action, resources, contact compose actions and
 reminder/sync status. Other resource links stay out of compact rows. A notification
 deep link checks its expected account before showing details.
+
+The detail footer includes an explicit Delete/Elimina action with the existing
+danger styling and trash icon, alongside Close and Edit (owner refinement,
+2026-11-13). It opens the standard confirmation. Cancel/Escape returns focus to
+Delete; failed deletion retains the appointment and offers retry. Successful
+deletion closes the detail. This also serves appointments opened from calendar blocks.
 
 The existing editor uses three optional native disclosures: Meeting and links,
 Email contacts and Reminders. Labelled repeatable fieldsets retain stable UUIDs,
@@ -308,7 +315,8 @@ Use one flat, wrapping command bar for named previous/next arrows, week range,
 Current week when browsing another week, an icon disclosing the labelled native
 date picker, Calendar/Agenda and creation actions (DEC-039). The range omits the
 duplicate year within one year. Timezone appears once beneath it. On phones retain full-width
-creation buttons; the time grid/view switch remain desktop presentations.
+creation buttons; the time grid remains a desktop presentation, while the view
+switch is available on phones as well (DEC-045/046).
 At enlarged text, toolbar/creation controls wrap into full readable rows. Day cells
 keep a 2.75rem minimum width and the day strip scrolls locally when necessary;
 native keyboard focus reveals off-screen days without page-level horizontal overflow.
@@ -318,7 +326,7 @@ open-task counts with explicit accessible descriptions. Ink denotes selection,
 Sun denotes today; selected agenda rows also have an informational inset marker.
 Desktop day rows have a large date, weekday/month/year and two named 44px direct-add
 controls aligned at the upper right. Each opens the existing editor for that day's
-date. Below 1024px, where only the selected day is shown, replace those duplicate
+date. Below 1024px, replace those duplicate
 actions with quiet calendar/list icons and appointment/open-task counts, including
 zero. Creation stays in the command bar and uses the selected date. Counts have
 EN/IT accessible descriptions and wait for loaded data; below 360px they stack to
@@ -327,7 +335,9 @@ leave room for the date. Sparse days stay short and available.
 Appointments and tasks have icons, labels and literal counts; on wide screens with
 both present they form two columns. Routines span beneath them as a quiet strip,
 using explicit completion/scheduled/not-recorded words and success/neutral icons.
-Mobile shows the selected day's content and retains keyboard/focus restoration.
+Mobile Calendar shows the selected day; Elenco shows every day of the week in
+sequence, including empty days. Month retains its selected-day detail (DEC-046).
+All views retain keyboard/focus restoration and selected-date creation.
 The existing time grid, overlap lanes, DST labels, detailed appointment opening,
 completion/favourites and unscheduled disclosure remain available. No remote assets.
 planner.css owns this refinement after workspaces.css and before semantics.css.

@@ -1358,6 +1358,12 @@ integer minutes, stable identifiers, the three-reminder/seven-day limits and ela
 explicit start option, never an empty/custom zero. Existing offsets, schemas, backups
 and schedules are unchanged; this supersedes only the minute-only editor presentation.
 
+Owner refinement, 2026-11-13: include an explicit danger-styled Delete/Elimina
+button in appointment details, including those opened from the calendar canvas.
+Reuse the existing confirmation, translations and repository deletion path;
+cancel restores focus, errors preserve the record for retry, and success closes
+the detail. Existing row-menu deletion remains available.
+
 Implementation/testing remain local. Real phone push delivery needs later HTTPS
 hosting and hands-on verification. No production delivery or deployment is authorized.
 
@@ -1688,3 +1694,16 @@ not reposition when another tab changes the saved preference; subsequent entries
 read the latest saved value. The selected civil date lives only in the workspace's
 memory above routes, resetting on reload/account change. No database migration,
 backend contract, dependency or deployment is introduced.
+
+## DEC-046 — Distinct mobile Planner views
+
+Status: Implemented — correction of owner-reported indistinguishable views, 2026-11-13.
+
+Below 1024px, Calendar's existing responsive fallback shows the selected day;
+Agenda/Elenco shows all days of the current week in chronological order. Month
+retains its selected-day detail. This revises the selected-day-only restriction
+in DEC-035 for Agenda, preserving Calendar's fallback and all desktop behavior.
+The week strip still selects and focuses a day and prefills the command-bar
+editors. Mobile day rows retain counts without duplicate creation actions.
+Reuse existing day components, tokens, query scope and stored view preference;
+no data, sync, schema or navigation contract changes.

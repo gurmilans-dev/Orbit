@@ -251,7 +251,8 @@
   .planner-page .planner-day {
     padding: 1rem;
   }
-  .planner-page .planner-day[data-selected='true'] {
+  .planner-page .planner-day[data-selected='true'],
+  .planner-page .planner-workspace[data-view='agenda'] .planner-day {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 1rem 0.5rem;
