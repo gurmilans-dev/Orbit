@@ -1,3 +1,4 @@
+import { choosePlannerDate } from './planner-helpers';
 import { expect, test } from './fixtures';
 import {
   createGoalThroughUI,
@@ -327,12 +328,7 @@ for (const route of ['today', 'planner'] as const) {
       window.dispatchEvent(new Event('audit-restore-task-reads')),
     );
     await other.goto('/#/planner');
-    await other
-      .getByRole('button', { name: 'Choose date', exact: true })
-      .click();
-    await other
-      .getByLabel('Week containing', { exact: true })
-      .fill('2026-10-25');
+    await choosePlannerDate(other, '2026-10-25');
     await openEventAction(other, 'Synthetic midnight appointment', 'Edit');
     const otherEditor = other.getByRole('dialog', {
       name: 'Edit appointment',

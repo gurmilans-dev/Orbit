@@ -1,3 +1,4 @@
+import { choosePlannerDate } from './planner-helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures';
 import { downloadBackup } from './event-helpers';
@@ -62,8 +63,8 @@ test('one date and a new start time save tomorrow at three with a matching end',
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#/planner');
   await expect(
-    page.getByLabel('Week containing', { exact: true }),
-  ).not.toBeVisible();
+    page.getByRole('dialog', { name: 'Choose month and year', exact: true }),
+  ).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Add appointment', exact: true })
     .click();
@@ -89,14 +90,17 @@ test('one date and a new start time save tomorrow at three with a matching end',
     .getByRole('button', { name: 'Add appointment', exact: true })
     .click();
   await expect(editor).not.toBeVisible();
-  await page.getByRole('button', { name: 'Choose date', exact: true }).click();
-  const date = page.getByLabel('Week containing', { exact: true });
-  await date.fill('2026-10-26');
-  await date.press('Escape');
-  await expect(date).not.toBeVisible();
+  await page
+    .getByRole('button', { name: 'Choose month and year', exact: true })
+    .click();
+  const jump = page.getByRole('dialog', { name: 'Choose month and year' });
+  await expect(jump.getByRole('heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(jump).not.toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Choose date', exact: true }),
+    page.getByRole('button', { name: 'Choose month and year', exact: true }),
   ).toBeFocused();
+  await choosePlannerDate(page, '2026-10-26');
   await expect(
     page.getByRole('link', {
       name: 'Synthetic tomorrow at three',
@@ -114,12 +118,14 @@ test('one date and a new start time save tomorrow at three with a matching end',
   });
 });
 
-test('compact pages and Review dates reflow in Italian, themes and enlarged text', async ({
-  page,
-}) => {
-  await page.addInitScript(() => localStorage.setItem('orbit.language', 'it'));
-  await page.setViewportSize({ width: 320, height: 812 });
-  for (const theme of ['light', 'dark']) {
+for (const theme of ['light', 'dark']) {
+  test(`compact pages and Review dates reflow in Italian, ${theme} and enlarged text`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('orbit.language', 'it'),
+    );
+    await page.setViewportSize({ width: 320, height: 812 });
     for (const route of [
       'planner',
       'goals',
@@ -145,30 +151,32 @@ test('compact pages and Review dates reflow in Italian, themes and enlarged text
         .analyze();
       expect(axe.violations).toEqual([]);
     }
-  }
-  await page.goto('/#/review');
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%';
+    await page.goto('/#/review');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    await page
+      .getByRole('button', { name: 'Scegli data', exact: true })
+      .click();
+    await expect(
+      page.getByLabel('Settimana che contiene', { exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page
+      .getByLabel('Settimana che contiene', { exact: true })
+      .press('Escape');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    await page.setViewportSize({ width: 667, height: 375 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
   });
-  await page.getByRole('button', { name: 'Scegli data', exact: true }).click();
-  await expect(
-    page.getByLabel('Settimana che contiene', { exact: true }),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page
-    .getByLabel('Settimana che contiene', { exact: true })
-    .press('Escape');
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '';
-  });
-  await page.setViewportSize({ width: 667, height: 375 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-});
+}

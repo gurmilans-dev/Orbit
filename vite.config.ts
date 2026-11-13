@@ -20,7 +20,7 @@ export default defineConfig({
         name: 'Orbit — Personal Life OS',
         short_name: 'Orbit',
         description: 'A personal space for everyday life.',
-        start_url: './#/today',
+        start_url: './',
         scope: './',
         display: 'standalone',
         background_color: '#F2F2EE',

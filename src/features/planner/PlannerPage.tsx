@@ -12,11 +12,7 @@ import { useLocalDay } from '../../lib/use-local-day';
 import { useViewingTimeZone } from '../../lib/use-viewing-time-zone';
 import { dayInterval, localEventFields } from '../../lib/event-time';
 import { actionErrorMessage } from '../../lib/action-errors';
-import {
-  addCalendarDays,
-  formatCalendarDate,
-  startOfWeek,
-} from '../../lib/dates';
+import { formatCalendarDate, startOfWeek } from '../../lib/dates';
 import { useHabitData } from '../habits/use-habit-data';
 import { weeklyCompletionCount } from '../habits/habit-rules';
 import { EventEditor } from '../calendar/EventEditor';
@@ -33,6 +29,12 @@ import { plannerMessages } from './planner-messages';
 import { WeekCanvas } from './WeekCanvas';
 import { canvasMessages } from './canvas-messages';
 import { CalendarDays, List, ListTodo, Plus } from 'lucide-react';
+import {
+  useNavigationPreferences,
+  usePlannerSession,
+} from '../../app/providers/navigation-context';
+import { MonthCalendar, type DayCounts } from './MonthCalendar';
+import { monthDates } from './month-rules';
 
 const fullDate = (date: string) =>
   formatCalendarDate(date, {
@@ -50,7 +52,7 @@ export function PlannerPage() {
       <PageHeader title={t.title} description={t.description} />
       {state.status === 'ready' ? (
         <TaskEditorScope>
-          <WeeklyPlanner />
+          <PlannerWorkspace />
         </TaskEditorScope>
       ) : (
         <p>{state.status === 'opening' ? t.opening : t.reconnect}</p>
@@ -59,17 +61,18 @@ export function PlannerPage() {
   );
 }
 
-function WeeklyPlanner() {
+function PlannerWorkspace() {
   const navigate = useNavigate();
   const db = useDatabase();
   const planningQuery = useCallback(() => readPlanningData(db), [db]);
   const t = useMessages(plannerMessages);
   const canvas = useMessages(canvasMessages);
-  const [view, setView] = useState<'calendar' | 'agenda'>('calendar');
+  const preferences = useNavigationPreferences();
+  const [view, setView] = useState(preferences.getPlannerView);
   const today = useLocalDay();
   const zone = useViewingTimeZone();
-  const [chosenDate, setChosenDate] = useState<string>();
-  const [pickedDay, setPickedDay] = useState<string>();
+  const { date: chosenDate, setDate } = usePlannerSession();
+  const selectedDay = chosenDate ?? today;
   const [feedback, setFeedback] = useState('');
   const [addingEvent, setAddingEvent] = useState<string>();
   const [editingEvent, setEditingEvent] = useState<{
@@ -82,18 +85,19 @@ function WeeklyPlanner() {
   const [unscheduledOpen, setUnscheduledOpen] = useState(false);
   const weekStart = startOfWeek(chosenDate ?? today);
   const days = weekDates(weekStart);
-  const weekEnd = addCalendarDays(weekStart, 6);
-  const selectedDay =
-    pickedDay && days.includes(pickedDay)
-      ? pickedDay
-      : days.includes(today)
-        ? today
-        : weekStart;
+  const visibleDays =
+    view === 'month'
+      ? monthDates(selectedDay).filter(
+          (day): day is string => day !== undefined,
+        )
+      : days;
+  const rangeStart = visibleDays[0] ?? selectedDay;
+  const rangeEnd = visibleDays.at(-1) ?? selectedDay;
   const planning = useDatabaseQuery(planningQuery);
   const habitData = useHabitData();
   const appointments = useCalendarEvents(
-    dayInterval(weekStart, zone).start,
-    dayInterval(weekEnd, zone).end,
+    dayInterval(rangeStart, zone).start,
+    dayInterval(rangeEnd, zone).end,
   );
   const tasks = planning.status === 'ready' ? planning.data.tasks : [];
   const events = appointments.status === 'ready' ? appointments.data : [];
@@ -111,12 +115,26 @@ function WeeklyPlanner() {
     planning.status === 'ready' &&
     appointments.status === 'ready' &&
     habitData.status === 'ready';
-  function moveWeek(date: string) {
-    setChosenDate(date);
-    setPickedDay(date);
-  }
+  const dayCounts: Record<string, DayCounts> = Object.fromEntries(
+    visibleDays.map((day) => [
+      day,
+      {
+        appointments:
+          appointments.status === 'ready'
+            ? eventsOnDay(events, day, zone).length
+            : undefined,
+        tasks:
+          planning.status === 'ready'
+            ? tasks.filter(
+                (task) => task.scheduledDate === day && task.status === 'open',
+              ).length
+            : undefined,
+      },
+    ]),
+  );
   function selectDay(day: string) {
-    setPickedDay(day);
+    setDate(day);
+    if (view === 'month') return;
     requestAnimationFrame(() => {
       const section = document.getElementById(`planner-day-${day}`);
       section?.focus({ preventScroll: true });
@@ -154,34 +172,12 @@ function WeeklyPlanner() {
         selectedDay={selectedDay}
         today={today}
         zone={zone}
-        dayCounts={
-          allReady
-            ? Object.fromEntries(
-                days.map((day) => [
-                  day,
-                  {
-                    appointments:
-                      appointments.status === 'ready'
-                        ? eventsOnDay(events, day, zone).length
-                        : 0,
-                    tasks:
-                      planning.status === 'ready'
-                        ? tasks.filter(
-                            (task) =>
-                              task.scheduledDate === day &&
-                              task.status === 'open',
-                          ).length
-                        : 0,
-                  },
-                ]),
-              )
-            : {}
-        }
-        onMoveWeek={moveWeek}
+        month={view === 'month'}
+        dayCounts={dayCounts}
+        onMoveWeek={setDate}
         onSelectDay={selectDay}
         onCurrentWeek={() => {
-          setChosenDate(undefined);
-          setPickedDay(undefined);
+          setDate(undefined);
         }}
         actions={
           <div className="planner-actions">
@@ -193,7 +189,10 @@ function WeeklyPlanner() {
               <Button
                 variant="ghost"
                 aria-pressed={view === 'calendar'}
-                onClick={() => setView('calendar')}
+                onClick={() => {
+                  setView('calendar');
+                  preferences.setPlannerView('calendar');
+                }}
               >
                 <CalendarDays size={16} aria-hidden="true" />
                 {canvas.calendar}
@@ -201,10 +200,24 @@ function WeeklyPlanner() {
               <Button
                 variant="ghost"
                 aria-pressed={view === 'agenda'}
-                onClick={() => setView('agenda')}
+                onClick={() => {
+                  setView('agenda');
+                  preferences.setPlannerView('agenda');
+                }}
               >
                 <List size={16} aria-hidden="true" />
                 {canvas.agenda}
+              </Button>
+              <Button
+                variant="ghost"
+                aria-pressed={view === 'month'}
+                onClick={() => {
+                  setView('month');
+                  preferences.setPlannerView('month');
+                }}
+              >
+                <CalendarDays size={16} aria-hidden="true" />
+                {t.month}
               </Button>
             </div>
             <Button
@@ -220,6 +233,11 @@ function WeeklyPlanner() {
           </div>
         }
       />
+      {preferences.viewFeedback === 'unsaved' && (
+        <p className="form-error" role="alert">
+          {t.viewUnsaved}
+        </p>
+      )}
       {feedback && (
         <p className="form-feedback" role="status">
           {feedback}
@@ -255,37 +273,53 @@ function WeeklyPlanner() {
           }}
         />
       )}
-      <div className="agenda-caption">
-        <span className="eyebrow">{canvas.selected}</span>
-      </div>
-      <div className="week-agenda" aria-labelledby="week-heading">
-        {days.map((day) => (
-          <PlannerDay
-            key={day}
-            day={day}
+      {view !== 'month' && (
+        <div className="agenda-caption">
+          <span className="eyebrow">{canvas.selected}</span>
+        </div>
+      )}
+      <div className={view === 'month' ? 'month-workspace' : undefined}>
+        {view === 'month' && (
+          <MonthCalendar
+            date={selectedDay}
             today={today}
-            selectedDay={selectedDay}
-            zone={zone}
-            tasks={tasks}
-            events={events}
-            habits={habits}
-            completions={completions}
-            allReady={allReady}
-            rows={rows}
-            onEditEvent={(event) => setEditingEvent({ event, zone })}
-            onFeedback={setFeedback}
-            onAddTask={() => {
-              setPickedDay(day);
-              setCreatingFor(day);
-            }}
-            onAddEvent={() => {
-              setPickedDay(day);
-              setAddingEvent(day);
-            }}
+            counts={dayCounts}
+            onSelect={selectDay}
           />
-        ))}
+        )}
+        <div className="week-agenda" aria-labelledby="week-heading">
+          {(view === 'month' ? [selectedDay] : days).map((day) => (
+            <PlannerDay
+              key={day}
+              day={day}
+              today={today}
+              selectedDay={selectedDay}
+              zone={zone}
+              tasks={tasks}
+              events={events}
+              habits={habits}
+              completions={completions}
+              allReady={allReady}
+              appointmentsReady={appointments.status === 'ready'}
+              tasksReady={planning.status === 'ready'}
+              showEmptyAppointments={view === 'month'}
+              showAddActions={view !== 'month'}
+              rows={rows}
+              onEditEvent={(event) => setEditingEvent({ event, zone })}
+              onFeedback={setFeedback}
+              onAddTask={() => {
+                setDate(day);
+                setCreatingFor(day);
+              }}
+              onAddEvent={() => {
+                setDate(day);
+                setAddingEvent(day);
+              }}
+            />
+          ))}
+        </div>
       </div>
-      {flexible.length > 0 && (
+      {view !== 'month' && flexible.length > 0 && (
         <section className="task-section" aria-labelledby="flexible-heading">
           <h2 id="flexible-heading">{t.flexible}</h2>
           <p className="section-help">

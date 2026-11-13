@@ -10,6 +10,7 @@ import { settingsMessages } from './settings-messages';
 import { AccountControls } from '../account/AccountControls';
 import { InstallationControls } from '../pwa/InstallationControls';
 import { SyncStatus } from '../account/SyncStatus';
+import { NavigationSettings } from './NavigationSettings';
 
 const themes: { value: ThemeMode; icon: typeof Sun }[] = [
   { value: 'light', icon: Sun },
@@ -173,6 +174,7 @@ export function SettingsPage() {
         </p>
       </section>
       <LanguageSection />
+      <NavigationSettings />
       <AccountControls />
       <NotificationControls />
       <InstallationControls />

@@ -34,6 +34,10 @@ export function PlannerDay({
   habits,
   completions,
   allReady,
+  appointmentsReady = allReady,
+  tasksReady = allReady,
+  showEmptyAppointments = false,
+  showAddActions = true,
   rows,
   onEditEvent,
   onFeedback,
@@ -49,6 +53,10 @@ export function PlannerDay({
   habits: Habit[];
   completions: HabitCompletion[];
   allReady: boolean;
+  appointmentsReady?: boolean;
+  tasksReady?: boolean;
+  showEmptyAppointments?: boolean;
+  showAddActions?: boolean;
   rows: (items: Task[], date: string) => ReactNode;
   onEditEvent: (event: CalendarEvent) => void;
   onFeedback: (message: string) => void;
@@ -94,38 +102,40 @@ export function PlannerDay({
           {day === today && <span className="day-today">{t.today}</span>}
         </div>
       </header>
-      <div className="planner-day-add">
-        <Button
-          variant="ghost"
-          className="icon-button"
-          icon={CalendarPlus}
-          aria-label={t.addAppointmentFor(
-            formatCalendarDate(day, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            }),
-          )}
-          title={t.addAppointment}
-          onClick={onAddEvent}
-        />
-        <Button
-          variant="ghost"
-          className="icon-button"
-          icon={ListPlus}
-          aria-label={t.addTaskFor(
-            formatCalendarDate(day, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            }),
-          )}
-          title={t.addTask}
-          onClick={onAddTask}
-        />
-      </div>
+      {showAddActions && (
+        <div className="planner-day-add">
+          <Button
+            variant="ghost"
+            className="icon-button"
+            icon={CalendarPlus}
+            aria-label={t.addAppointmentFor(
+              formatCalendarDate(day, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              }),
+            )}
+            title={t.addAppointment}
+            onClick={onAddEvent}
+          />
+          <Button
+            variant="ghost"
+            className="icon-button"
+            icon={ListPlus}
+            aria-label={t.addTaskFor(
+              formatCalendarDate(day, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              }),
+            )}
+            title={t.addTask}
+            onClick={onAddTask}
+          />
+        </div>
+      )}
       <div className="planner-day-counts">
-        {allReady && (
+        {appointmentsReady && (
           <>
             <span title={t.appointmentsCount(dayEvents.length)}>
               <CalendarDays size={15} aria-hidden="true" />
@@ -134,15 +144,22 @@ export function PlannerDay({
                 {t.appointmentsCount(dayEvents.length)}
               </span>
             </span>
-            <span title={t.tasksCount(openTasks.length)}>
-              <ListTodo size={15} aria-hidden="true" />
-              <span aria-hidden="true">{openTasks.length}</span>
-              <span className="sr-only">{t.tasksCount(openTasks.length)}</span>
-            </span>
           </>
+        )}
+        {tasksReady && (
+          <span title={t.tasksCount(openTasks.length)}>
+            <ListTodo size={15} aria-hidden="true" />
+            <span aria-hidden="true">{openTasks.length}</span>
+            <span className="sr-only">{t.tasksCount(openTasks.length)}</span>
+          </span>
         )}
       </div>
       <div className="planner-day-content">
+        {showEmptyAppointments &&
+          appointmentsReady &&
+          dayEvents.length === 0 && (
+            <p className="compact-empty">{t.noAppointments}</p>
+          )}
         {dayEvents.length > 0 && (
           <div className="planner-group planner-events">
             <h4>
@@ -217,7 +234,8 @@ export function PlannerDay({
             </ul>
           </div>
         )}
-        {allReady &&
+        {!showEmptyAppointments &&
+          allReady &&
           !dayTasks.length &&
           !dayEvents.length &&
           !dayHabits.length && (

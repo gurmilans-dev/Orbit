@@ -106,6 +106,15 @@ test('account switching requires connectivity and never exposes the previous wor
   const other = await isolated.newPage();
   try {
     const emailB = await register(other);
+    await page.goto('/#/planner');
+    await page.getByRole('button', { name: 'Month', exact: true }).click();
+    const today = await page
+      .locator('.month-day[aria-pressed="true"]')
+      .getAttribute('data-date');
+    await page.getByRole('button', { name: 'Next month', exact: true }).click();
+    await expect(
+      page.locator('.month-day[aria-pressed="true"]'),
+    ).not.toHaveAttribute('data-date', today!);
     await page.goto('/#/settings');
     const sibling = await context.newPage();
     await sibling.goto('/#/settings');
@@ -122,6 +131,10 @@ test('account switching requires connectivity and never exposes the previous wor
     await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(dialog).not.toBeVisible();
     await expect(sibling.locator('.account-identity')).toContainText(emailB);
+    await page.goto('/#/planner');
+    await expect(
+      page.locator('.month-day[aria-pressed="true"]'),
+    ).toHaveAttribute('data-date', today!);
     await page.goto('/#/inbox');
     await expect(
       page.getByText('Only belongs to account A', { exact: true }),

@@ -18,33 +18,50 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { ThemeProvider } from './providers/ThemeProvider';
 import { AccountProvider } from '../features/account/AccountProvider';
 import { LanguageProvider } from '../i18n/LanguageProvider';
+import {
+  NavigationPreferencesProvider,
+  PlannerSessionProvider,
+} from './providers/NavigationPreferencesProvider';
+import { useNavigationPreferences } from './providers/navigation-context';
+
+function StartPageRedirect() {
+  const { getStartPage } = useNavigationPreferences();
+  return <Navigate to={`/${getStartPage()}`} replace />;
+}
 
 export function App() {
   return (
     <LanguageProvider>
       <ErrorBoundary>
         <ThemeProvider>
-          <AccountProvider>
-            <HashRouter>
-              <Routes>
-                <Route element={<AppShell />}>
-                  <Route index element={<Navigate to="/today" replace />} />
-                  <Route path="/today" element={<TodayPage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="/inbox" element={<InboxPage />} />
-                  <Route path="/habits" element={<HabitsPage />} />
-                  <Route path="/planner" element={<PlannerPage />} />
-                  <Route path="/goals" element={<GoalsPage />} />
-                  <Route path="/goals/:id" element={<GoalDetailPage />} />
-                  <Route path="/projects" element={<ProjectsPage />} />
-                  <Route path="/projects/:id" element={<ProjectDetailPage />} />
-                  <Route path="/rewards" element={<RewardsPage />} />
-                  <Route path="/review" element={<ReviewPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Route>
-              </Routes>
-            </HashRouter>
-          </AccountProvider>
+          <NavigationPreferencesProvider>
+            <AccountProvider>
+              <PlannerSessionProvider>
+                <HashRouter>
+                  <Routes>
+                    <Route element={<AppShell />}>
+                      <Route index element={<StartPageRedirect />} />
+                      <Route path="/today" element={<TodayPage />} />
+                      <Route path="/settings" element={<SettingsPage />} />
+                      <Route path="/inbox" element={<InboxPage />} />
+                      <Route path="/habits" element={<HabitsPage />} />
+                      <Route path="/planner" element={<PlannerPage />} />
+                      <Route path="/goals" element={<GoalsPage />} />
+                      <Route path="/goals/:id" element={<GoalDetailPage />} />
+                      <Route path="/projects" element={<ProjectsPage />} />
+                      <Route
+                        path="/projects/:id"
+                        element={<ProjectDetailPage />}
+                      />
+                      <Route path="/rewards" element={<RewardsPage />} />
+                      <Route path="/review" element={<ReviewPage />} />
+                      <Route path="*" element={<NotFoundPage />} />
+                    </Route>
+                  </Routes>
+                </HashRouter>
+              </PlannerSessionProvider>
+            </AccountProvider>
+          </NavigationPreferencesProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </LanguageProvider>

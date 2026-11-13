@@ -2,10 +2,13 @@ import { addCalendarDays, startOfWeek } from '../../lib/dates';
 import { dayInterval } from '../../lib/event-time';
 import { orderedTasks } from '../tasks/task-rules';
 import type { Task, CalendarEvent } from '../../types/domain';
+import { shiftDay } from './month-rules';
 
 export function weekDates(date: string): string[] {
   const start = startOfWeek(date);
-  return Array.from({ length: 7 }, (_, index) => addCalendarDays(start, index));
+  return Array.from({ length: 7 }, (_, index) => shiftDay(start, index)).filter(
+    (day): day is string => day !== undefined,
+  );
 }
 export function adjacentWeek(
   start: string,

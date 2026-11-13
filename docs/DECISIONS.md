@@ -1662,3 +1662,29 @@ CI end-to-end traces run on the existing first retry; individual assertions and
 deadlines remain. Date-name tests anchor the complete civil date while tolerating
 Intl punctuation/whitespace differences between Windows and Linux WebKit. Product
 formatting, dates, data, design and runtime code remain unchanged by this preparation.
+
+## DEC-045 — Month overview and device navigation preferences
+
+Status: Accepted — owner-approved implementation plan, 2026-11-12.
+
+Add Month alongside weekly Calendar and Agenda. Monday-first civil-date grids use
+four to six rows with selectable adjacent dates, independent appointment/open-task
+counts and the existing selected-day agenda. Date-only tasks do not imply busy time
+or guaranteed availability. Distinguish unavailable counts from zero; preserve UTC
+instants, DST, editors, reminders and sync. Query the full visible range.
+
+Phone details sit below the grid; desktop (1024px+) places them alongside. Reuse
+Ink & Sun tokens, compact controls and 44px targets. Month selection retains grid
+focus; weekly selection retains agenda-region focus. A month/year dialog supersedes
+only Planner's native date jump in DEC-039. Clamp the selected day for shorter
+months. Keep Today/current-week returns and avoid duplicate Month creation buttons.
+
+Today remains the default start route. Settings optionally selects Planner for the
+bare entry only; preserve explicit routes and notification links. The manifest starts
+at the bare entry to honor this preference, retaining its existing identity and scope.
+Validated device keys `orbit.start-page` and `orbit.planner-view` are excluded from account data and
+backups. Failed writes retain an explicit unsaved session fallback. Active tabs do
+not reposition when another tab changes the saved preference; subsequent entries
+read the latest saved value. The selected civil date lives only in the workspace's
+memory above routes, resetting on reload/account change. No database migration,
+backend contract, dependency or deployment is introduced.

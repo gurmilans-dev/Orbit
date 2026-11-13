@@ -1,5 +1,19 @@
 # Roadmap
 
+## Owner request — Month overview and faster navigation (2026-11-12)
+
+**Status:** Implemented, locally verified and subsequently installed at the owner's
+request (2026-11-13), within this owner-approved scope.
+
+DEC-045 adds a compact month overview with selected-day details, separate appointment
+and open-task counts, month/year navigation, remembered device view and optional
+Planner start page. Today remains the default. Date selection survives route changes
+within a workspace session; data schemas, sync and backup contracts stay unchanged.
+Search, recurrence, quick duplication/moving, email import and new hosting remain
+separately scoped. The later owner-authorized frontend update uses the existing
+installation/Tailscale origin. [Project context](PROJECT_CONTEXT.md) owns verification
+and rollback evidence.
+
 ## Owner request — Source-publication preparation (2026-11-06)
 
 The owner authorized a clean private single-commit source candidate and delegated

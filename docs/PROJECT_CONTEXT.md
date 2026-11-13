@@ -3,11 +3,92 @@
 ## Project overview
 
 Orbit is a local-first Personal Life OS. Today combines tasks, appointments and
-personal routines; Inbox captures thoughts; Planner places commitments in a week.
+personal routines; Inbox captures thoughts; Planner places commitments in a week or month.
 Activities may stand alone. Personal and spiritual life belong here without compulsory
 scores, streaks or productivity pressure.
 
 ## Current development phase
+
+**Installed frontend update — owner-authorized and verified (2026-11-13).**
+The owner subsequently requested the new changes in the existing installation.
+Built this checkout with `pnpm build`; all TypeScript projects and the production
+build pass, as does `pnpm build:audit`. Replaced only the original checkout's
+served `dist` and restarted its API. Runtime server/shared source files match
+between checkouts; no backend source, dependency, environment, SQL migration,
+database, session or Tailscale configuration was changed. The existing reminder
+worker remains running with an empty error log.
+
+Live local and Tailscale health checks pass. SHA-256 comparisons confirm all 27
+new distribution files are served exactly; all 14 previous hashed assets remain
+available for older open clients (two needed retention alongside the new build).
+Isolated Chromium guest contexts at 375px Italian/dark and 1440px English/light
+pass Month rendering, keyboard selection, remembered view after reload, start-page
+settings and horizontal-overflow checks, with zero page errors. Both screenshots
+were inspected. The ignored smoke script/artifacts are in
+`test-results/runtime-deployment/`; no personal workspace was opened or edited.
+
+The complete previous distribution is retained in the original checkout at
+`node_modules/.cache/orbit-runtime/deployment-2026-11-13T10-57-32-252Z/previous-dist`.
+Its sibling `release.json` owns new file hashes and the deployment API logs.
+Existing PWA windows retain their current version until all Orbit windows close;
+no forced reload, storage clearing or service-worker removal was performed.
+Physical-phone behavior and real email/push delivery remain unverified.
+No source commit, GitHub push or repository visibility change was performed.
+
+**Month overview and navigation — implemented and locally verified (2026-11-13).**
+Owner approved DEC-045: Month joins Calendar/Agenda with full-grid appointment/open-task
+counts and existing selected-day rows/editors. Month/year jump replaces only Planner's
+native date jump. Device-only start/view preferences preserve Today defaults, deep
+links and session-only date selection scoped to the active workspace. No schema,
+backend, backup or dependency change. Implementation/testing were confined to
+`Orbit-Public`; the separately authorized installed frontend update is recorded above.
+
+Handoff: inspect `src/features/planner/PlannerPage.tsx`, `MonthCalendar.tsx`,
+`month-rules.ts` and `src/app/providers/NavigationPreferencesProvider.tsx`.
+Verification (2026-11-13):
+
+- `pnpm quality:check`: 227 unit/component/database tests and 10 repository/tooling
+  checks pass, including formatting, lint, all TypeScript projects, production build
+  and distribution audit. New date/preference/query tests also pass on Linux (14).
+- With `MYSQL_PORT=3309`, `pnpm test:sync`: 8 unit and 14 isolated MySQL integration
+  cases pass; those 8 unit cases are also included in the 227 above.
+- Linux Node 24.17.0 frozen/strict-peer installation and production build pass.
+  Current browser coverage is reconciled across two three-engine runs: 108 passing
+  Calendar/Planner/month/layout cases, plus 18 passing compact-page/appointment-draft
+  cases. The 117-case initial run had 116 passes and a Firefox timeout in the old
+  combined compact-page case; the latter is superseded by the passing cases split
+  by theme. Both Planner layouts and compact-page checks retain all assertions and
+  existing deadlines, with each theme isolated in a fresh case. This is 126 unique
+  current cases across Chromium, Firefox and WebKit, not one 126-case command.
+- `playwright test --config playwright.pwa.config.ts --retries=0`: 28 pass, with
+  the existing two Chromium-CDP push-simulation capability skips in Firefox/WebKit.
+  Cold offline opening, all destinations/assets/fonts, API-cache exclusion,
+  root start preference, account/date isolation and two-version draft preservation
+  pass on all three engines. Push transport remains simulated.
+
+Scoped browser commands used `playwright test` with the five `calendar`,
+`compact-experience`, `planner`, `planner-layout` and `planner-month` spec files
+(two workers, no retries), followed by `compact-experience` plus
+`audit-draft-recovery` filtered to mobile shortcuts, one-date entry, compact pages
+and appointment edits (one worker, no retries). Reports/screenshots are synthetic,
+ignored artifacts under `test-results/agenda-linux/results/`. Phone dark/Italian
+and desktop light/month screenshots were visually inspected. Read failures, stale
+periods, shorter months, years 1/9999, DST/midnight overlap, date-prefilled creation,
+in-flight editor ownership, invalid/blocked preferences and cross-tab behavior
+have explicit regressions. The PWA manifest now enters the bare route so installation
+respects the device start preference; explicit deep links still win.
+
+Initial simultaneous Windows browser jobs were interrupted after existing time
+budgets were exceeded; an isolated 320px legacy-layout rerun passed. Final browser
+results above use the isolated Linux runner without changing assertion deadlines.
+Temporary SQL/SMTP/browser containers, their test volume/network and the owned
+verification image were removed after reports were copied. The original MySQL
+volume is preserved. Runtime/hosting and source publication remain separate gates.
+
+Physical phone installation, system keyboard/assistive-technology checks and actual
+push delivery remain unverified. Before the separately authorized update above,
+implementation performed no deployment/commit/push, and the original served index
+retained its 2026-10-28 modification time. This is historical preservation evidence.
 
 **Source-publication preparation — 2026-11-06.** Owner authorized completing the
 publication work, including a clean private repository with one initial commit,

@@ -2,7 +2,7 @@
 
 ## Status and direction
 
-**Orbit design system v2.8 — “Ink & Sun” workspaces. Refined on 2026-10-25
+**Orbit design system v2.9 — “Ink & Sun” workspaces. Refined on 2026-11-12 under [DEC-045](DECISIONS.md#dec-045--month-overview-and-device-navigation-preferences), extending the 2026-10-25 refinement
 under [DEC-039](DECISIONS.md#dec-039--compact-pages-and-direct-scheduling), following
 [DEC-037](DECISIONS.md#dec-037--phone-today-with-progressive-controls) and
 [DEC-036](DECISIONS.md#dec-036--compact-task-first-today-header), following the 2026-10-22 refinements
@@ -138,7 +138,7 @@ near 60–65 characters.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Page header        | Compact 1.25rem UI-font h1 as the route focus target, with 0.75rem bottom spacing. Generic eyebrow/introduction remain screen-reader-only (DEC-039).                                                   |
 | Buttons            | One ink primary per region; secondary outlined; ghost text. 44px minimum. Destructive = error text/outline; filled only inside confirmation.                                                           |
-| Collection filters | `.view-controls`: underline selection, weight and `aria-pressed`. The Planner Calendar/Agenda presentation switch uses a quiet track with a raised selected segment.                                   |
+| Collection filters | `.view-controls`: underline selection, weight and `aria-pressed`. The Planner Calendar/Agenda/Month presentation switch uses a quiet track with a raised selected segment.                             |
 | Task rows          | Circle check (44px target), title 500, project link, metadata words. Star toggles an unlimited task favourite (sun when selected). Actions in a named `…` disclosure.                                  |
 | Today tasks        | One list, unlimited favourites, selected-day/all/favourites/completed views and search; restore focus when an action removes the current row.                                                          |
 | Appointment rows   | Lunar left rule, title then time range, description after. Past appointments may dim.                                                                                                                  |
@@ -213,7 +213,7 @@ For each changed screen:
   account privacy and do not claim confirmed inbox delivery. EN/IT copy, semantic
   error surfaces and reduced-motion-aware Lucide progress follow existing tokens.
 - Planner defaults to a desktop weekly calendar with a task strip and timed event
-  buttons. Calendar/Agenda switches the presentation, with the full textual agenda
+  buttons. Calendar/Agenda/Month switches the presentation, with the full textual weekly agenda
   retained. Selecting a day scrolls/focuses its agenda region; narrow screens use the
   selected-day agenda. The calendar scroll region is keyboard reachable.
 - Calendar coordinates use exact instants clipped to the local day, with separate
@@ -373,3 +373,22 @@ completion removes the final row, focus the visible view picker. At enlarged tex
 controls wrap into readable rows; never reduce targets or scale down text to fit.
 Planned dates matching the current day view are redundant; preserve earlier-day
 dates and cross-date metadata. Also today stays closed with one short summary.
+
+## Month overview and entry preferences (DEC-045)
+
+Month uses four to six Monday–Sunday rows, short weekday labels and separate
+calendar/list counts inside day buttons. Zero counts are visually omitted but named
+accessibly; unknown counts never become zero. Today has the existing sun marker and
+`aria-current`, selection has ink fill plus a check, adjacent dates have a quiet
+surface and dotted-underlined numbers. At 320px the month alone reduces side gutters
+to retain seven 44px targets; counts stack and text reflows without page horizontal
+scrolling. Arrows, Home/End and PageUp/PageDown select/focus dates without moving
+focus into details; native Enter/Space activates day buttons.
+
+The selected-day agenda sits below the month on narrow screens and alongside from
+1024px when the content has room (stacking again for enlarged text), with appointments
+before tasks/routines. Creation stays in the command bar.
+No appointments is literal, never a promise of availability. Planner has one compact
+month/year jump dialog with existing bounded-modal focus and sticky actions. Settings
+uses native radio patterns for device-only Today/Planner start choice. Preference
+write failure reports visit-only behavior; active tabs retain their own navigation.

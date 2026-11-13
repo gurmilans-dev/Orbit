@@ -16,62 +16,62 @@ async function checkLayout(page: Page) {
   expect(results.violations).toEqual([]);
 }
 for (const width of [320, 375, 768, 1024, 1440]) {
-  test(`Planner layouts and accessibility at ${width}px`, async ({
-    page,
-  }, testInfo) => {
-    test.setTimeout(testInfo.project.name === 'webkit' ? 240_000 : 90_000);
-    await page.setViewportSize({ width, height: 900 });
-    await page.clock.install({ time: new Date('2026-10-19T10:00:00Z') });
-    await page.goto('/#/planner');
-    await page.getByRole('button', { name: 'Add task', exact: true }).click();
-    const task = page.getByRole('dialog', { name: 'Add task', exact: true });
-    await task
-      .getByLabel('Title', { exact: true })
-      .fill(
-        'Synthetic weekly activity with a long title that wraps on narrow screens',
+  for (const theme of ['Light', 'Dark']) {
+    test(`Planner layouts and accessibility at ${width}px in ${theme.toLowerCase()}`, async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(testInfo.project.name === 'webkit' ? 240_000 : 90_000);
+      await page.setViewportSize({ width, height: 900 });
+      await page.clock.install({ time: new Date('2026-10-19T10:00:00Z') });
+      await page.goto('/#/planner');
+      await page.getByRole('button', { name: 'Add task', exact: true }).click();
+      const task = page.getByRole('dialog', { name: 'Add task', exact: true });
+      await task
+        .getByLabel('Title', { exact: true })
+        .fill(
+          'Synthetic weekly activity with a long title that wraps on narrow screens',
+        );
+      await task.getByRole('button', { name: 'Add task', exact: true }).click();
+      await expect(task).not.toBeVisible();
+      await page.locator('.planner-unscheduled > summary').click();
+      await page
+        .getByRole('button', { name: 'Add unscheduled task', exact: true })
+        .click();
+      await task
+        .getByLabel('Title', { exact: true })
+        .fill('Synthetic flexible task without a scheduled date');
+      await task.getByRole('button', { name: 'Add task', exact: true }).click();
+      await expect(task).not.toBeVisible();
+      await createHabitThroughUI(page, 'Synthetic morning routine');
+      await createHabitThroughUI(page, 'Synthetic flexible weekly routine', {
+        kind: 'weekly_target',
+        target: 3,
+      });
+      await page.goto('/#/planner');
+      await createEventThroughUI(
+        page,
+        'Synthetic cross-day commitment with enough context for a narrow agenda',
+        '2026-10-18',
+        '22:00',
+        '2026-10-21',
+        '00:00',
       );
-    await task.getByRole('button', { name: 'Add task', exact: true }).click();
-    await expect(task).not.toBeVisible();
-    await page.locator('.planner-unscheduled > summary').click();
-    await page
-      .getByRole('button', { name: 'Add unscheduled task', exact: true })
-      .click();
-    await task
-      .getByLabel('Title', { exact: true })
-      .fill('Synthetic flexible task without a scheduled date');
-    await task.getByRole('button', { name: 'Add task', exact: true }).click();
-    await expect(task).not.toBeVisible();
-    await createHabitThroughUI(page, 'Synthetic morning routine');
-    await createHabitThroughUI(page, 'Synthetic flexible weekly routine', {
-      kind: 'weekly_target',
-      target: 3,
-    });
-    await page.goto('/#/planner');
-    await createEventThroughUI(
-      page,
-      'Synthetic cross-day commitment with enough context for a narrow agenda',
-      '2026-10-18',
-      '22:00',
-      '2026-10-21',
-      '00:00',
-    );
-    await createEventThroughUI(
-      page,
-      'Synthetic overlapping appointment',
-      '2026-10-19',
-      '09:00',
-      '2026-10-19',
-      '10:30',
-    );
-    await createEventThroughUI(
-      page,
-      'Synthetic second overlapping appointment',
-      '2026-10-19',
-      '09:30',
-      '2026-10-19',
-      '11:00',
-    );
-    for (const theme of ['Light', 'Dark']) {
+      await createEventThroughUI(
+        page,
+        'Synthetic overlapping appointment',
+        '2026-10-19',
+        '09:00',
+        '2026-10-19',
+        '10:30',
+      );
+      await createEventThroughUI(
+        page,
+        'Synthetic second overlapping appointment',
+        '2026-10-19',
+        '09:30',
+        '2026-10-19',
+        '11:00',
+      );
       await page.goto('/#/settings');
       await page.getByText(theme, { exact: true }).click();
       await page.goto('/#/planner');
@@ -192,6 +192,6 @@ for (const width of [320, 375, 768, 1024, 1440]) {
         ),
         fullPage: true,
       });
-    }
-  });
+    });
+  }
 }

@@ -1,3 +1,4 @@
+import { choosePlannerDate } from './planner-helpers';
 import { expect, test } from './fixtures';
 import { createHabitThroughUI } from './habit-helpers';
 import { downloadBackup } from './event-helpers';
@@ -33,9 +34,7 @@ test('enlarged narrow Planner keeps keyboard day navigation and creation usable'
     editor.getByLabel('Scheduled date', { exact: true }),
   ).toHaveValue('2026-10-25');
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(page.getByLabel('Week containing', { exact: true })).toHaveValue(
-    '2026-10-25',
-  );
+  await expect(sunday).toHaveAttribute('aria-pressed', 'true');
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -191,8 +190,7 @@ test('Monday-based week navigation crosses years and returns to the current week
       exact: true,
     }),
   ).toHaveAttribute('aria-current', 'date');
-  await page.getByRole('button', { name: 'Choose date', exact: true }).click();
-  await page.getByLabel('Week containing', { exact: true }).fill('2026-12-30');
+  await choosePlannerDate(page, '2026-12-30');
   await expect(
     page.getByRole('heading', {
       name: '28 Dec 2026 – 3 Jan 2027',
@@ -239,9 +237,7 @@ test('Planner task scheduling, favourite preservation and unscheduling share per
   });
   await selectedDay.click();
   await expect(selectedDay).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByLabel('Week containing', { exact: true })).toHaveValue(
-    '2026-10-20',
-  );
+  await expect(selectedDay).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Add task', exact: true }).click();
   const form = page.getByRole('dialog', { name: 'Add task', exact: true });
   await expect(form.getByLabel('Scheduled date', { exact: true })).toHaveValue(

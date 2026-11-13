@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../app/providers/ThemeProvider';
+import { NavigationPreferencesProvider } from '../app/providers/NavigationPreferencesProvider';
 import { StorageContext } from '../app/providers/storage-context';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { actionErrorMessage, ActionError } from '../lib/action-errors';
@@ -35,7 +36,9 @@ function renderSettings() {
     <LanguageProvider>
       <ThemeProvider>
         <StorageContext value={{ state: { status: 'ready' }, retry: vi.fn() }}>
-          <SettingsPage />
+          <NavigationPreferencesProvider>
+            <SettingsPage />
+          </NavigationPreferencesProvider>
         </StorageContext>
       </ThemeProvider>
     </LanguageProvider>,
