@@ -1,13 +1,25 @@
 import { AppointmentTitle } from './AppointmentRoute';
 import { appointmentMessages } from './appointment-messages';
 import { useState } from 'react';
-import { MoreHorizontal, Pencil, Trash2, Video, Clock3 } from 'lucide-react';
+import {
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  Video,
+  Clock3,
+  CalendarDays,
+} from 'lucide-react';
 import type { CalendarEvent } from '../../types/domain';
 import { useDatabase } from '../../app/providers/storage-context';
 import { deleteCalendarEvent } from '../../db/repositories/calendar-events';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { eventTimeLabel } from '../../lib/event-time';
+import {
+  eventTimeLabel,
+  formatEventDate,
+  localEventFields,
+} from '../../lib/event-time';
+import { isCalendarDate } from '../../lib/dates';
 import { useMessages } from '../../i18n/language-context';
 import { commonMessages } from '../../i18n/common';
 import { calendarMessages } from './calendar-messages';
@@ -17,20 +29,40 @@ export function CalendarEventRow({
   zone,
   onEdit,
   onFeedback,
+  showDate = false,
+  compact = false,
+  onShowInPlanner,
 }: {
   event: CalendarEvent;
   zone: string;
   onEdit: (event: CalendarEvent) => void;
   onFeedback: (message: string) => void;
+  showDate?: boolean;
+  compact?: boolean;
+  onShowInPlanner?: () => void;
 }) {
   const db = useDatabase();
   const [deleting, setDeleting] = useState(false);
   const t = useMessages(calendarMessages);
   const common = useMessages(commonMessages);
   const extras = useMessages(appointmentMessages);
+  const startDate =
+    showDate || onShowInPlanner
+      ? localEventFields(event.startsAt, zone).date
+      : undefined;
+  const description =
+    compact && event.description && event.description.length > 160
+      ? `${Array.from(event.description).slice(0, 160).join('')}…`
+      : event.description;
   return (
     <li className="event-row" data-event-id={event.id}>
       <div className="task-copy">
+        {startDate &&
+          startDate === localEventFields(event.endsAt, zone).date && (
+            <p className="field-help">
+              {formatEventDate(event.startsAt, zone)}
+            </p>
+          )}
         <p className="event-time">
           <Clock3 size={14} aria-hidden="true" />{' '}
           {eventTimeLabel(event.startsAt, event.endsAt, zone)}
@@ -47,11 +79,24 @@ export function CalendarEventRow({
             {extras.join}
           </a>
         )}
-        {event.description && (
-          <p className="task-description">{event.description}</p>
-        )}
+        {description && <p className="task-description">{description}</p>}
         {event.timeZone !== zone && (
           <p className="field-help">{t.originallyIn(event.timeZone)}</p>
+        )}
+        {onShowInPlanner && (
+          <Button
+            variant="ghost"
+            icon={CalendarDays}
+            onClick={onShowInPlanner}
+            disabled={!!startDate && !isCalendarDate(startDate)}
+            title={
+              startDate && !isCalendarDate(startDate)
+                ? t.outsideCalendar
+                : undefined
+            }
+          >
+            {t.showInPlanner}
+          </Button>
         )}
       </div>
       <details

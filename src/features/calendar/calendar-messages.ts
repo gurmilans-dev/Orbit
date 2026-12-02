@@ -7,6 +7,9 @@ export const calendarMessages = defineMessages(
     edit: 'Edit appointment',
     timesIn: (zone: string) => `Times in ${zone}.`,
     viewWeek: 'View the week',
+    showInPlanner: 'Show in planner',
+    outsideCalendar:
+      'This appointment falls outside the calendar’s supported dates in this time zone.',
     loading: 'Loading appointments…',
     tryLoadingAgain: 'Try loading appointments again',
     noneForDay: 'No appointments for this day.',
@@ -42,6 +45,9 @@ export const calendarMessages = defineMessages(
     edit: 'Modifica appuntamento',
     timesIn: (zone: string) => `Orari nel fuso ${zone}.`,
     viewWeek: 'Vedi la settimana',
+    showInPlanner: 'Mostra nell’agenda',
+    outsideCalendar:
+      'In questo fuso l’appuntamento è fuori dalle date supportate dal calendario.',
     loading: 'Caricamento degli appuntamenti…',
     tryLoadingAgain: 'Riprova a caricare gli appuntamenti',
     noneForDay: 'Nessun appuntamento per questo giorno.',

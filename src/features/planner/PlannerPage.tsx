@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useStorage } from '../../app/providers/storage-context';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -28,7 +28,18 @@ import { useMessages } from '../../i18n/language-context';
 import { plannerMessages } from './planner-messages';
 import { WeekCanvas } from './WeekCanvas';
 import { canvasMessages } from './canvas-messages';
-import { CalendarDays, List, ListTodo, Plus } from 'lucide-react';
+import {
+  CalendarDays,
+  FileUp,
+  List,
+  ListTodo,
+  Plus,
+  Search,
+} from 'lucide-react';
+import { IcsImport } from '../calendar/ics/IcsImport';
+import { icsMessages } from '../calendar/ics/ics-messages';
+import { AppointmentSearch } from './AppointmentSearch';
+import { appointmentSearchMessages } from './appointment-search-messages';
 import {
   useNavigationPreferences,
   usePlannerSession,
@@ -67,6 +78,11 @@ function PlannerWorkspace() {
   const planningQuery = useCallback(() => readPlanningData(db), [db]);
   const t = useMessages(plannerMessages);
   const canvas = useMessages(canvasMessages);
+  const searchMessages = useMessages(appointmentSearchMessages);
+  const importMessages = useMessages(icsMessages);
+  const [importOpen, setImportOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const preferences = useNavigationPreferences();
   const [view, setView] = useState(preferences.getPlannerView);
   const today = useLocalDay();
@@ -167,219 +183,284 @@ function PlannerWorkspace() {
   };
   return (
     <div className="planner-workspace" data-view={view}>
-      <WeekControls
-        weekStart={weekStart}
-        selectedDay={selectedDay}
-        today={today}
-        zone={zone}
-        month={view === 'month'}
-        dayCounts={dayCounts}
-        onMoveWeek={setDate}
-        onSelectDay={selectDay}
-        onCurrentWeek={() => {
-          setDate(undefined);
-        }}
-        actions={
-          <div className="planner-actions">
-            <div
-              className="planner-view-switch"
-              role="group"
-              aria-label={canvas.view}
-            >
-              <Button
-                variant="ghost"
-                aria-pressed={view === 'calendar'}
-                onClick={() => {
-                  setView('calendar');
-                  preferences.setPlannerView('calendar');
-                }}
-              >
-                <CalendarDays size={16} aria-hidden="true" />
-                {canvas.calendar}
-              </Button>
-              <Button
-                variant="ghost"
-                aria-pressed={view === 'agenda'}
-                onClick={() => {
-                  setView('agenda');
-                  preferences.setPlannerView('agenda');
-                }}
-              >
-                <List size={16} aria-hidden="true" />
-                {canvas.agenda}
-              </Button>
-              <Button
-                variant="ghost"
-                aria-pressed={view === 'month'}
-                onClick={() => {
-                  setView('month');
-                  preferences.setPlannerView('month');
-                }}
-              >
-                <CalendarDays size={16} aria-hidden="true" />
-                {t.month}
-              </Button>
-            </div>
-            <Button
-              variant="primary"
-              onClick={() => setAddingEvent(selectedDay)}
-            >
-              <Plus size={16} aria-hidden="true" />
-              {t.addAppointment}
-            </Button>
-            <Button icon={ListTodo} onClick={() => setCreatingFor(selectedDay)}>
-              {t.addTask}
-            </Button>
-          </div>
-        }
-      />
-      {preferences.viewFeedback === 'unsaved' && (
-        <p className="form-error" role="alert">
-          {t.viewUnsaved}
-        </p>
-      )}
       {feedback && (
         <p className="form-feedback" role="status">
           {feedback}
         </p>
       )}
-      {[
-        { label: 'tasks' as const, result: planning },
-        { label: 'appointments' as const, result: appointments },
-        { label: 'routines' as const, result: habitData },
-      ].map(({ label, result }) =>
-        result.status === 'loading' ? (
-          <p key={label} role="status">
-            {t.loading[label]}
-          </p>
-        ) : result.status === 'error' ? (
-          <div key={label} role="alert">
-            <p>{actionErrorMessage(result.error)}</p>
-            <Button onClick={result.retry}>{t.retry[label]}</Button>
-          </div>
-        ) : null,
-      )}
-      {view === 'calendar' && (
-        <WeekCanvas
-          days={days}
-          selectedDay={selectedDay}
-          today={today}
+      {searchOpen && (
+        <AppointmentSearch
           zone={zone}
-          events={events}
-          tasks={orderedTasks(tasks)}
-          onSelect={selectDay}
-          onEdit={(event) => {
-            void navigate(`/planner?event=${event.id}`);
+          onClose={() => {
+            setSearchOpen(false);
+            requestAnimationFrame(() => searchButton.current?.focus());
+          }}
+          onEdit={(event) => setEditingEvent({ event, zone })}
+          onFeedback={setFeedback}
+          onShowInPlanner={(event) => {
+            const date = localEventFields(event.startsAt, zone).date;
+            setDate(date);
+            setSearchOpen(false);
+            requestAnimationFrame(() => {
+              const day = document.getElementById(`planner-day-${date}`);
+              day?.focus({ preventScroll: true });
+              day?.scrollIntoView({ block: 'start' });
+            });
           }}
         />
       )}
-      {view !== 'month' && (
-        <div className="agenda-caption">
-          <span className="eyebrow">{canvas.selected}</span>
-        </div>
-      )}
-      <div className={view === 'month' ? 'month-workspace' : undefined}>
-        {view === 'month' && (
-          <MonthCalendar
-            date={selectedDay}
+      <div hidden={searchOpen}>
+        <WeekControls
+          weekStart={weekStart}
+          selectedDay={selectedDay}
+          today={today}
+          zone={zone}
+          month={view === 'month'}
+          dayCounts={dayCounts}
+          onMoveWeek={setDate}
+          onSelectDay={selectDay}
+          onCurrentWeek={() => {
+            setDate(undefined);
+          }}
+          actions={
+            <div className="planner-actions">
+              <div className="planner-browse-controls">
+                <div
+                  className="planner-view-switch"
+                  role="group"
+                  aria-label={canvas.view}
+                >
+                  <Button
+                    variant="ghost"
+                    aria-pressed={view === 'calendar'}
+                    onClick={() => {
+                      setView('calendar');
+                      preferences.setPlannerView('calendar');
+                    }}
+                  >
+                    <CalendarDays size={16} aria-hidden="true" />
+                    {canvas.calendar}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    aria-pressed={view === 'agenda'}
+                    onClick={() => {
+                      setView('agenda');
+                      preferences.setPlannerView('agenda');
+                    }}
+                  >
+                    <List size={16} aria-hidden="true" />
+                    {canvas.agenda}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    aria-pressed={view === 'month'}
+                    onClick={() => {
+                      setView('month');
+                      preferences.setPlannerView('month');
+                    }}
+                  >
+                    <CalendarDays size={16} aria-hidden="true" />
+                    {t.month}
+                  </Button>
+                </div>
+                <Button
+                  ref={searchButton}
+                  icon={Search}
+                  className="planner-search-button"
+                  aria-label={searchMessages.search}
+                  title={searchMessages.search}
+                  onClick={() => {
+                    setFeedback('');
+                    setSearchOpen(true);
+                  }}
+                >
+                  <span className="planner-search-label">
+                    {searchMessages.search}
+                  </span>
+                </Button>
+                <Button
+                  icon={FileUp}
+                  className="planner-search-button"
+                  aria-label={importMessages.open}
+                  title={importMessages.open}
+                  onClick={() => setImportOpen(true)}
+                >
+                  <span className="planner-search-label">
+                    {importMessages.open}
+                  </span>
+                </Button>
+              </div>
+              <Button
+                variant="primary"
+                onClick={() => setAddingEvent(selectedDay)}
+              >
+                <Plus size={16} aria-hidden="true" />
+                {t.addAppointment}
+              </Button>
+              <Button
+                icon={ListTodo}
+                onClick={() => setCreatingFor(selectedDay)}
+              >
+                {t.addTask}
+              </Button>
+            </div>
+          }
+        />
+        {preferences.viewFeedback === 'unsaved' && (
+          <p className="form-error" role="alert">
+            {t.viewUnsaved}
+          </p>
+        )}
+        {[
+          { label: 'tasks' as const, result: planning },
+          { label: 'appointments' as const, result: appointments },
+          { label: 'routines' as const, result: habitData },
+        ].map(({ label, result }) =>
+          result.status === 'loading' ? (
+            <p key={label} role="status">
+              {t.loading[label]}
+            </p>
+          ) : result.status === 'error' ? (
+            <div key={label} role="alert">
+              <p>{actionErrorMessage(result.error)}</p>
+              <Button onClick={result.retry}>{t.retry[label]}</Button>
+            </div>
+          ) : null,
+        )}
+        {view === 'calendar' && (
+          <WeekCanvas
+            days={days}
+            selectedDay={selectedDay}
             today={today}
-            counts={dayCounts}
+            zone={zone}
+            events={events}
+            tasks={orderedTasks(tasks)}
             onSelect={selectDay}
+            onEdit={(event) => {
+              void navigate(`/planner?event=${event.id}`);
+            }}
           />
         )}
-        <div className="week-agenda" aria-labelledby="week-heading">
-          {(view === 'month' ? [selectedDay] : days).map((day) => (
-            <PlannerDay
-              key={day}
-              day={day}
-              today={today}
-              selectedDay={selectedDay}
-              zone={zone}
-              tasks={tasks}
-              events={events}
-              habits={habits}
-              completions={completions}
-              allReady={allReady}
-              appointmentsReady={appointments.status === 'ready'}
-              tasksReady={planning.status === 'ready'}
-              showEmptyAppointments={view === 'month'}
-              showAddActions={view !== 'month'}
-              rows={rows}
-              onEditEvent={(event) => setEditingEvent({ event, zone })}
-              onFeedback={setFeedback}
-              onAddTask={() => {
-                setDate(day);
-                setCreatingFor(day);
-              }}
-              onAddEvent={() => {
-                setDate(day);
-                setAddingEvent(day);
-              }}
-            />
-          ))}
-        </div>
-      </div>
-      {view !== 'month' && flexible.length > 0 && (
-        <section className="task-section" aria-labelledby="flexible-heading">
-          <h2 id="flexible-heading">{t.flexible}</h2>
-          <p className="section-help">
-            {t.flexibleBefore}
-            <Link to="/habits">{t.habits}</Link>
-            {t.flexibleAfter}
-          </p>
-          <ul className="planner-routines">
-            {flexible.map((habit) => (
-              <li key={habit.id}>
-                <span>{habit.title}</span>
-                <span className="field-help">
-                  {t.daysRecorded(
-                    weeklyCompletionCount(completions, habit.id, weekStart),
-                    habit.schedule.kind === 'weekly_target'
-                      ? habit.schedule.target
-                      : 0,
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <p className="section-help planner-routine-note">
-        {t.routineNoteBefore}
-        <Link to="/habits">{t.habits}</Link>
-        {t.routineNoteAfter}
-      </p>
-      <details
-        className="task-group planner-unscheduled"
-        open={unscheduledOpen}
-      >
-        <summary
-          onClick={(event) => {
-            // Native toggle events are deferred; a live-query render can otherwise
-            // restore the old open prop before React receives that event.
-            event.preventDefault();
-            setUnscheduledOpen((open) => !open);
-          }}
-        >
-          {t.unscheduledTasks}
-          {planning.status === 'ready' ? ` (${unscheduled.length})` : ''}
-        </summary>
-        <p className="section-help">{t.unscheduledHelp}</p>
-        <Button onClick={() => setCreatingFor(undefined)}>
-          {t.addUnscheduled}
-        </Button>
-        {planning.status !== 'ready' ? (
-          <p className="compact-empty">
-            {planning.status === 'loading'
-              ? t.loadingUnscheduled
-              : t.reloadUnscheduled}
-          </p>
-        ) : unscheduled.length ? (
-          rows(unscheduled)
-        ) : (
-          <p className="compact-empty">{t.noUnscheduled}</p>
+        {view !== 'month' && (
+          <div className="agenda-caption">
+            <span className="eyebrow">{canvas.selected}</span>
+          </div>
         )}
-      </details>
+        <div className={view === 'month' ? 'month-workspace' : undefined}>
+          {view === 'month' && (
+            <MonthCalendar
+              date={selectedDay}
+              today={today}
+              counts={dayCounts}
+              onSelect={selectDay}
+            />
+          )}
+          <div className="week-agenda" aria-labelledby="week-heading">
+            {(view === 'month' ? [selectedDay] : days).map((day) => (
+              <PlannerDay
+                key={day}
+                day={day}
+                today={today}
+                selectedDay={selectedDay}
+                zone={zone}
+                tasks={tasks}
+                events={events}
+                habits={habits}
+                completions={completions}
+                allReady={allReady}
+                appointmentsReady={appointments.status === 'ready'}
+                tasksReady={planning.status === 'ready'}
+                showEmptyAppointments={view === 'month'}
+                showAddActions={view !== 'month'}
+                rows={rows}
+                onEditEvent={(event) => setEditingEvent({ event, zone })}
+                onFeedback={setFeedback}
+                onAddTask={() => {
+                  setDate(day);
+                  setCreatingFor(day);
+                }}
+                onAddEvent={() => {
+                  setDate(day);
+                  setAddingEvent(day);
+                }}
+              />
+            ))}
+          </div>
+        </div>
+        {view !== 'month' && flexible.length > 0 && (
+          <section className="task-section" aria-labelledby="flexible-heading">
+            <h2 id="flexible-heading">{t.flexible}</h2>
+            <p className="section-help">
+              {t.flexibleBefore}
+              <Link to="/habits">{t.habits}</Link>
+              {t.flexibleAfter}
+            </p>
+            <ul className="planner-routines">
+              {flexible.map((habit) => (
+                <li key={habit.id}>
+                  <span>{habit.title}</span>
+                  <span className="field-help">
+                    {t.daysRecorded(
+                      weeklyCompletionCount(completions, habit.id, weekStart),
+                      habit.schedule.kind === 'weekly_target'
+                        ? habit.schedule.target
+                        : 0,
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="section-help planner-routine-note">
+          {t.routineNoteBefore}
+          <Link to="/habits">{t.habits}</Link>
+          {t.routineNoteAfter}
+        </p>
+        <details
+          className="task-group planner-unscheduled"
+          open={unscheduledOpen}
+        >
+          <summary
+            onClick={(event) => {
+              // Native toggle events are deferred; a live-query render can otherwise
+              // restore the old open prop before React receives that event.
+              event.preventDefault();
+              setUnscheduledOpen((open) => !open);
+            }}
+          >
+            {t.unscheduledTasks}
+            {planning.status === 'ready' ? ` (${unscheduled.length})` : ''}
+          </summary>
+          <p className="section-help">{t.unscheduledHelp}</p>
+          <Button onClick={() => setCreatingFor(undefined)}>
+            {t.addUnscheduled}
+          </Button>
+          {planning.status !== 'ready' ? (
+            <p className="compact-empty">
+              {planning.status === 'loading'
+                ? t.loadingUnscheduled
+                : t.reloadUnscheduled}
+            </p>
+          ) : unscheduled.length ? (
+            rows(unscheduled)
+          ) : (
+            <p className="compact-empty">{t.noUnscheduled}</p>
+          )}
+        </details>
+      </div>
+      {importOpen && (
+        <IcsImport
+          key={db.name}
+          zone={zone}
+          onClose={() => setImportOpen(false)}
+          onImported={(message, date) => {
+            setFeedback(message);
+            if (date) setDate(date);
+          }}
+        />
+      )}
       {editingEvent && (
         <EventEditor
           initial={editingEvent.event}

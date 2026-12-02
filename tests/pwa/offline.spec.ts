@@ -30,7 +30,7 @@ test('cold offline reopening precaches every destination, fonts, assets and icon
     };
   });
   expect(manifest.display).toBe('standalone');
-  expect(manifest.start_url).toBe('./');
+  expect(manifest.start_url).toBe('./?launch=pwa');
   expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true);
   await page.evaluate(async () => {
     await fetch('/api/v1/auth/session', { cache: 'no-store' });

@@ -5,8 +5,11 @@ import { useDatabase, useStorage } from '../../app/providers/storage-context';
 import { deleteCalendarEvent } from '../../db/repositories/calendar-events';
 import { useDatabaseQuery } from '../../lib/use-database-query';
 import { useViewingTimeZone } from '../../lib/use-viewing-time-zone';
-import { eventTimeLabel, localEventFields } from '../../lib/event-time';
-import { formatCalendarDate } from '../../lib/dates';
+import {
+  eventTimeLabel,
+  formatEventDate,
+  localEventFields,
+} from '../../lib/event-time';
 import { useMessages } from '../../i18n/language-context';
 import { useAccount } from '../account/account-context';
 import { contactMailto } from '../../../shared/appointments';
@@ -101,14 +104,7 @@ function AppointmentDetail({
         ) : (
           <div className="appointment-detail">
             <h3>{event.title}</h3>
-            <p>
-              {formatCalendarDate(localEventFields(event.startsAt, zone).date, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </p>
+            <p>{formatEventDate(event.startsAt, zone)}</p>
             <p className="appointment-time">
               <Clock3 size={16} aria-hidden="true" />
               {eventTimeLabel(event.startsAt, event.endsAt, zone)}

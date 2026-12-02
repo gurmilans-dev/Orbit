@@ -6,7 +6,7 @@ import { defineMessages } from '../../i18n/active';
 const messages = defineMessages(
   {
     heading: 'Start page on this device',
-    help: 'Choose where Orbit opens. Direct links still open their destination. Your planner view is remembered separately.',
+    help: 'Choose where Orbit opens at its next full start on this device. Returning to an already open app preserves your work. Direct links keep their destination; the planner view is remembered separately.',
     today: 'Today',
     planner: 'Planner',
     saved: 'Start page saved on this device.',
@@ -15,7 +15,7 @@ const messages = defineMessages(
   },
   {
     heading: 'Pagina iniziale su questo dispositivo',
-    help: 'Scegli dove si apre Orbit. I collegamenti diretti mantengono la loro destinazione. La vista dell’agenda viene ricordata separatamente.',
+    help: 'Scegli dove si apre Orbit al prossimo avvio completo su questo dispositivo. Tornando all’app già aperta ritrovi il tuo lavoro. I collegamenti diretti mantengono la destinazione; la vista dell’agenda viene ricordata separatamente.',
     today: 'Oggi',
     planner: 'Agenda',
     saved: 'Pagina iniziale salvata su questo dispositivo.',

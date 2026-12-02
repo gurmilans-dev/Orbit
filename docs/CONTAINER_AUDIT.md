@@ -1,6 +1,49 @@
 # Container dependency audit
 
-## Publication candidate — 2026-11-06
+## Orbit-Public remediation — 2026-12-02
+
+Grype 0.122.1 scanned both final linux/amd64 images with its verified release binary
+and v6 advisory database built 2026-12-02T06:27:14Z. The container gate passed:
+
+| Built image          | Raw critical / high / medium / low / unknown | Blocking matches                          |
+| -------------------- | -------------------------------------------- | ----------------------------------------- |
+| Orbit MySQL 8.4.13.1 | 0 / 5 / 16 / 0 / 0                           | 0 after five exact Oracle FIPS mismatches |
+| Orbit Mailpit 1.34.1 | 0 / 0 / 3 / 0 / 0                            | 0                                         |
+
+- The [MySQL Dockerfile](../docker/mysql/Dockerfile) pins the official 8.4.13.1
+  rebuild of the 8.4.13 tag, keeps the MySQL Shell removal and installs Oracle's
+  fixed `sqlite-libs-3.34.1-12.el9_9`. The updated base resolved the previously
+  blocking curl, Kerberos, util-linux and libxml2 matches. The SQLite update
+  resolves the newly reported [ELSA-2026-104830](https://linux.oracle.com/errata/ELSA-2026-104830.html).
+- The [Mailpit Dockerfile](../docker/mailpit/Dockerfile) pins the official
+  [1.34.1 release](https://github.com/axllent/mailpit/releases/tag/v1.34.1). Its
+  Alpine 3.24 package update resolves the image's 13 high and two unknown raw
+  matches through OpenSSL 3.5.10-r0 and BusyBox 1.37.0-r32. The 1.33.0 base's
+  critical zlib match is absent. The upstream entrypoint and health check remain.
+- The [FIPS exception rules](../security/container-exceptions.json) carry forward
+  the same advisories, packages, fix ranges and February 4 expiry. Only the exact
+  installed OpenSSL RPM version changed. Oracle's ordinary package was verified
+  with its RPM changelog. Upstream OpenSSL 3.5.9 includes CVE-2026-84782's fix and
+  the prior 3.5 series fixes for ELSA-2026-50075.
+  [OpenSSL release notes](https://www.openssl-library.org/news/openssl-3.5-notes/)
+- Medium matches remain in the reports. Review the exact OS pins when upstream
+  rebuilds include them. Other architectures and upgrades of existing data volumes
+  need separate validation.
+
+Reproduce with a checksum-verified Grype and a current advisory database:
+
+```sh
+mkdir -p test-results
+docker compose build mysql mailpit
+grype docker:orbit-mysql:8.4.13.1 --platform linux/amd64 -o json --file test-results/mysql-grype.json
+grype docker:orbit-mailpit:1.34.1 --platform linux/amd64 -o json --file test-results/mailpit-grype.json
+node scripts/check-container-audit.mjs test-results/mysql-grype.json test-results/mailpit-grype.json
+```
+
+The [security workflow](../.github/workflows/security.yml) builds and scans the same
+images. Build-only commands leave existing service containers and volumes in place.
+
+## Historical publication candidate — 2026-11-06
 
 Grype 0.121.2 (official Windows binary, upstream SHA-256 verified) scanned complete
 linux/amd64 inventories using its valid v6 database built 2026-11-06. No severity
@@ -47,20 +90,6 @@ database at most seven days old and blocks new high/critical/unknown findings.
 Regression cases reject changed versions/namespaces/ranges, new advisories, expired
 exceptions and invalid/stale reports. This is not an image-wide severity waiver.
 Medium matches stay visible and are not claimed patched or fully triaged.
-
-Reproduce after installing a checksum-verified Grype binary:
-
-```sh
-docker compose build mysql
-grype docker:orbit-mysql:8.4.13 --platform linux/amd64 -o json --file test-results/mysql-grype.json
-grype registry:axllent/mailpit:v1.33.0@sha256:9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231 --platform linux/amd64 -o json --file test-results/mailpit-grype.json
-node scripts/check-container-audit.mjs test-results/mysql-grype.json test-results/mailpit-grype.json
-```
-
-Create `test-results` first. The security workflow installs verified tools and runs
-these commands weekly and on candidate changes. Only amd64 is verified; other
-architectures need their own scan/test. Existing-volume upgrades and production
-deployment are separate work, with backups and MySQL's supported upgrade procedure.
 
 ## Historical audit — 2026-10-26
 

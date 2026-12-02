@@ -9,10 +9,11 @@ responsibilities and rituals belong alongside professional ambitions.
 
 ## Current status
 
-The source candidate is prepared for publication under the [MIT license](LICENSE).
-See the [publication checklist and verification](docs/PUBLICATION.md) and the
-[current GitHub checks](https://github.com/gurmilans-dev/Orbit/actions). Stable v1.0
-and production deployment remain separate, unapproved milestones. See the historical
+Orbit uses the [MIT license](LICENSE). Publication depends
+on passing GitHub checks for the exact candidate commit. See the
+[publication checklist](docs/PUBLICATION.md) and the
+[GitHub Actions dashboard](https://github.com/gurmilans-dev/Orbit/actions).
+Stable v1.0 and production deployment have separate release gates. See the historical
 [comprehensive audit](docs/AUDIT_REPORT.md), [release gates](docs/RELEASE_READINESS.md),
 [public release security audit](PUBLIC_RELEASE_AUDIT.md),
 [security policy](SECURITY.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
@@ -73,12 +74,14 @@ Some predate the current compact headers and phone navigation.
   search and date controls revealed on demand; desktop retains the weekday strip.
   Expand Also today for appointments,
   rituals, an optional timeline and Inbox.
-- **Planner:** an editable weekly calendar and a complete agenda. Selecting a day
-  takes you to its activities; narrow screens show the selected-day agenda. A compact
+- **Planner:** Calendar, full-week Agenda and Month views, plus title/note search.
+  On narrow screens Calendar shows the selected day, Agenda the full week and Month
+  its selected-day detail. A compact
   command bar groups week/date/view controls, and desktop day rows provide direct creation
   actions. Narrow day headers show appointment/open-task counts instead of duplicate
   add buttons. Day counts distinguish appointments from open tasks; routine indicators
-  remain separate.
+  remain separate. [Import .ics](docs/ICS_IMPORT.md) reviews downloaded invitations
+  before adding selected appointments, without connecting a mailbox.
 - **Collections:** local search and consistent filters for Inbox, Habits, Goals,
   Projects and Rewards. Review separates reflection from activity context; habit
   rows show actual recorded dates for the week.
@@ -130,8 +133,9 @@ and Geist (SIL OFL 1.1) are bundled with the app; no fonts load from the interne
   Restore from Archived when ready. Permanent deletion is available there with
   explicit confirmation that the habit and its history will both be removed.
 - **Planner:** Browse Monday–Sunday weeks or jump to a date; Current week returns
-  to now. Desktop offers Calendar and Agenda; tablet/mobile use day buttons and one day's
-  agenda. Open calendar appointments for details, then choose Edit; select a day to reach its agenda.
+  to now. Calendar, Agenda and Month retain the same selected date. Search covers
+  the cached archive; Import .ics opens a reviewed, duplicate-checked file import.
+  Open calendar appointments for details, then choose Edit or Delete.
   Add or reschedule tasks, clear their scheduled date to put them in Unscheduled,
   and view routine indicators. Flexible weekly habit targets appear once per week.
 - **Appointments:** Add a title, explicit start/end dates and times, and optional
@@ -350,7 +354,8 @@ combined baseline/repaired runs; that is historical evidence, not a new green fu
 Browser automation covers synthetic data, responsive layouts and accessibility;
 it does not certify full WCAG conformance, manual screen readers or real phone delivery.
 
-No recurring/external calendar integration, achievement timeline, advanced analytics
+Calendar-file import is a one-time copy, without recurring events or ongoing external
+calendar synchronization. No achievement timeline, advanced analytics
 or optional habit-to-goal links are provided.
 Windows WebKit bulk IndexedDB writes were slow in local verification; see the measured limits.
 Very large open-task lists remain a performance follow-up. The historical skipped

@@ -30,6 +30,8 @@ import { captureInboxItem } from '../../src/db/repositories/inbox';
 import { createReward, redeemReward } from '../../src/db/repositories/rewards';
 import { saveWeeklyReview } from '../../src/db/repositories/weekly-reviews';
 import { collections } from '../../shared/contracts';
+import { importCalendarEvents } from '../../src/db/repositories/calendar-import';
+import { parseIcs } from '../../src/features/calendar/ics/ics-parser';
 
 let f: Awaited<ReturnType<typeof fixture>>;
 const databases: OrbitDatabase[] = [];
@@ -61,6 +63,50 @@ async function pair() {
   assert.equal(other.state, 'synced');
   return { a, b, first, other, device, second, account };
 }
+void test('reviewed ICS imports synchronize their complete appointment fields without enabling reminders or overwriting later edits', async () => {
+  const { a, b, first, other } = await pair();
+  const parsed = await parseIcs(
+    'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:synthetic-synced-ics@example.test\r\nSUMMARY:Synthetic imported meeting\r\nDTSTART:20261202T090000Z\r\nDTEND:20261202T100000Z\r\nDESCRIPTION:Join https://meet.google.com/abc-defg-hij\r\nORGANIZER:mailto:organizer@example.test\r\nEND:VEVENT\r\nEND:VCALENDAR',
+    'Europe/Rome',
+  );
+  const entries = parsed.flatMap((item) =>
+    item.status === 'ready' ? [{ id: item.id, draft: item.draft }] : [],
+  );
+  assert.equal(entries.length, 1);
+  assert.deepEqual(await importCalendarEvents(a, entries), {
+    imported: 1,
+    skipped: 0,
+  });
+  assert.equal(await a.syncOutbox.count(), 1);
+  await first.sync();
+  await other.sync();
+  assert.equal(first.state, 'synced');
+  assert.equal(other.state, 'synced');
+  assert.deepEqual(
+    await b.calendarEvents.toArray(),
+    await a.calendarEvents.toArray(),
+  );
+  const imported = (await b.calendarEvents.toArray())[0]!;
+  assert.equal(imported.meetingUrl, 'https://meet.google.com/abc-defg-hij');
+  assert.equal(imported.contacts?.[0]?.email, 'organizer@example.test');
+  assert.deepEqual(imported.reminders, []);
+  await updateCalendarEvent(b, imported.id, {
+    title: 'Edited on the second device',
+    description: 'Preserve this synthetic note',
+  });
+  await other.sync();
+  await first.sync();
+  assert.deepEqual(await importCalendarEvents(a, entries), {
+    imported: 0,
+    skipped: 1,
+  });
+  assert.equal(
+    (await a.calendarEvents.get(imported.id))?.description,
+    'Preserve this synthetic note',
+  );
+  assert.equal(await a.syncOutbox.count(), 0);
+});
+
 void test('account restore refuses a cloud revision changed after the user reviewed the destructive confirmation', async () => {
   const { a, b, first, other } = await pair();
   await createTask(a, { title: 'Synthetic data reviewed before restore' });

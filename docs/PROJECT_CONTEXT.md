@@ -9,6 +9,175 @@ scores, streaks or productivity pressure.
 
 ## Current development phase
 
+**Orbit-Public publication remediation (2026-12-02).** DEC-049 updates the
+dependency lockfile, both Compose images, and the security CI pins. The npm full
+and production audits report zero advisories. A fresh Grype database confirms
+zero blocking amd64 image matches. Five exact MySQL FIPS mismatches and nineteen
+medium matches across both images remain visible. [Container audit](CONTAINER_AUDIT.md)
+
+- `pnpm quality:check` passes with 263 unit/component/database and ten tooling
+  cases. Lint, format, TypeScript, repository policy and production build checks
+  pass. All 29 built files match the browser-tested distribution by SHA-256.
+- A clean frozen strict-peer install with the approved Argon2/esbuild lifecycle
+  scripts passes on Windows and Linux amd64 with Node 24.17.0 and pnpm 12.10.1.
+  Cross-spawn 7.1.0 failed the Windows install. The 7.1.2 release preserves the
+  security fix and resolves the Windows batch-shim regression.
+- Against disposable MySQL 8.4.13.1 on port 3309 and Mailpit 1.34.1,
+  `pnpm db:migrate` passes. `pnpm test:server` passes 47 cases and
+  `pnpm test:sync` passes eight IndexedDB/outbox and 15 MySQL cases. One production
+  API/static case and six production browser/CSP cases pass.
+- A targeted Playwright run passes 63 cases on Chromium, Firefox and WebKit
+  without retries. Coverage includes appointment editing/deletion, search,
+  iCalendar import, installed entry and mobile Planner through 320px. The
+  initial run at a different origin was stopped because the privacy assertions
+  require the standard E2E origin. The final run uses the standard origin with
+  loopback IPv4 binding.
+- The production PWA suite passes 40 cases across Chromium, Firefox and WebKit,
+  with two existing worker-evaluation capability skips in Firefox/WebKit.
+  The tested production worker precaches all destinations and assets and waits
+  for controlled tabs to close before activating an update. Push is simulated.
+- Gitleaks reports zero matches on the prospective source tree and reachable Git
+  history. CycloneDX reports cover 619 installed dependency components and 136
+  production components. Reports and logs remain under ignored
+  `test-results/publication-remediation/`.
+
+The candidate needs a reviewed commit and green exact-commit hosted checks. The
+full E2E matrix, other image architectures, existing-volume upgrades and physical
+phone push remain unverified in this pass. The live installation and private
+remote were left in place. [Publication gates](PUBLICATION.md)
+
+**ICS installation and runtime restart — verified (2026-12-02).** The owner requested
+restarting the existing installation. Its API/worker and MySQL were stopped; started
+the existing MySQL container with `docker compose start --wait mysql`, without image
+or volume replacement. Installed this checkout's already-verified `dist` in the
+original runtime, preserving all 22 previous hashed assets and a complete local
+rollback copy.
+All 29 candidate files match live Tailscale SHA-256 checks. Runtime server/shared
+sources are identical between checkouts; no migration, dependency installation,
+environment, session, Tailscale or Git-index change. API and reminder worker are
+running with empty error logs, and local/Tailscale database health returns HTTP 200.
+Isolated Chromium contexts at 375px Italian/dark and 1440px English/light verify the
+live ICS dialog/preview/cancel with zero page errors; no personal account or record
+was accessed or written. The ignored smoke check is `test-results/ics-live-check.mjs`.
+Existing PWA windows must close to activate a downloaded update. Physical phone/file
+picker and real email/push delivery remain unverified. No commit, push or visibility change.
+
+**Reviewed ICS invitation import — implemented and locally verified (2026-12-01).**
+DEC-048 adds Planner Import .ics, local bounded parsing with unmodified ical.js 2.2.1,
+EN/IT checkbox preview, UTC/IANA/custom-zone handling, meeting/resources/contacts,
+conservative duplicate protection and atomic appointment/outbox writes. File alarms
+remain off; unsupported dates/series/cancellations are explicitly explained.
+[ICS import](ICS_IMPORT.md) owns exact behavior/limits and source/privacy boundaries.
+No schema, backup or API change, mailbox access or live deployment.
+
+Initial targeted parser/repository verification found two issues: image-attribute
+URLs were treated as resources (now excluded while retaining inert notes), and a
+table-hook outbox failure injector did not reach DBCore (now injects at native IDB).
+The corrected targeted run passes 14/14. An initial gate also caught a render-time
+ref read and a control-character regex; both were corrected without exclusions.
+
+Executed final checks:
+
+- `pnpm quality:check` passes: 263 unit/component/database and ten tooling tests,
+  formatting, zero-warning ESLint, app/server/worker strict types, production build
+  and distribution audit. The build retains the pre-existing pre-paint-script and
+  Workbox option advisories and now reports a 550.99 kB vendor chunk warning;
+  no threshold was raised. Precache contains 28 entries (1407.30 KiB).
+- Isolated `MYSQL_PORT=3309 pnpm test:sync` passes eight IndexedDB/outbox and
+  15 SQL/two-device cases, including the new ICS import/field-preservation case.
+  Those eight unit cases also occur in the full unit suite above. Fixtures use
+  disposable MySQL/Mailpit only, with no real email or push delivery.
+- `pnpm exec playwright test tests/e2e/ics-import.spec.ts tests/e2e/appointments.spec.ts tests/e2e/planner-mobile-views.spec.ts --workers=2 --retries=0 --reporter=list --output=test-results/ics-browser-final`
+  passes 36/36 across Chromium, Firefox and WebKit. Covers preview/cancel/selection,
+  unsupported records, inert hostile notes, meeting links/contacts, edit/reload,
+  duplicate protection, backup export, failed batch/retry, 50/55-row pagination,
+  EN/IT, both themes, phone/desktop, keyboard/focus, 320px/200% reflow and axe.
+  The initial 33/36 run exposed a test that reopened import while the intentionally
+  retained detail URL still had a modal open. Closing the detail fixes the harness;
+  the complete final 36-case run passes without deadline changes or removed assertions.
+- `node scripts/pwa-fixtures.mjs`, then `MYSQL_PORT=3309 pnpm exec playwright test --config playwright.pwa.config.ts tests/pwa/ics-import.spec.ts tests/pwa/offline.spec.ts --workers=1 --retries=0 --reporter=list --output=test-results/ics-pwa`
+  passes 15/15 across all three engines: cold offline file import/reopen/deduplication,
+  full destination/assets/fonts precache, API-cache exclusion, two-version updates
+  preserving drafts and installation states. No skipped case.
+- Final changed-test formatting/ESLint pass. English/light desktop and Italian/dark
+  phone screenshots at normal and 200% text were inspected. The exact upstream MPL
+  license matches its distributed copy; bundled notices and source availability exist.
+  Synthetic artifacts remain ignored under `test-results/ics-*`.
+
+A separate production dependency audit found seven advisory entries in unchanged
+pre-existing packages; none of those paths includes ical.js. This is not a clean
+security-audit result. [Publication security boundary](PUBLICATION.md#security-boundary)
+owns counts, affected packages and the unresolved update gate; runtime exploitability
+was not assessed or remediated in the file-import scope.
+
+Existing source work is preserved. Original runtime, `.env`, user databases and
+Tailscale configuration are untouched; no restart, commit, push or deployment.
+The temporary test containers/anonymous volume are removed after verification.
+Handoff: inspect `src/features/calendar/ics/`,
+`src/db/repositories/calendar-import.ts`, `tests/e2e/ics-import.spec.ts` and
+`tests/pwa/ics-import.spec.ts`. Physical mail-download/file-picker flow, real provider
+invitation files and manual assistive technology remain unverified. Address the
+separately recorded dependency findings before claiming publication readiness.
+
+**Appointment search and installed start — implemented, verified and installed (2026-11-13).**
+DEC-047 adds transient, device-local appointment search, normalized title/note word
+matching, All/Upcoming/Past, 50-row progressive rendering, existing appointment
+actions and Show in planner. DEC-045 now resolves marked/legacy standalone entry
+once before the router without redirecting browser deep links or foreground resume.
+Search subscribes only for nonempty input and reuses its collection while typing;
+editors/date/view survive modal interactions. UTC boundary records remain readable;
+Show in planner is disabled when the viewing-zone civil day exceeds calendar bounds.
+No schema, API, dependency, synchronization contract or backup change.
+
+Verification:
+
+- `pnpm quality:check` passes: 249 unit/component/database and 10 tooling cases,
+  formatting, lint, all TypeScript projects, production build and distribution audit.
+  Follow-up refinements to browser tests pass their formatting/ESLint checks.
+- With isolated `MYSQL_PORT=3309`, `pnpm test:sync` passes 8 unit and 14 SQL cases;
+  those 8 unit cases are also included in the 249 above.
+- Three-engine browser coverage is 99 unique current cases. The seven-spec
+  `playwright test` run (two workers, no retries) passed 98/99; Windows WebKit
+  timed out in the new enlarged-text stress case's repeated 50-row axe scan.
+  The refined stress case retains 5000 records, read-error retry, 50/100-row
+  paging and 50-row reflow at 200%, then audits a focused result at 200% with all
+  axe rules. Its three-engine follow-up passes without increasing the 90s budget.
+  This reconciles 96 unchanged passes plus three current stress passes, not one
+  all-passing 99-case command. Other cases cover both themes/languages, 320–1440px,
+  month navigation, keyboard/focus, stable drafts, appointment actions and cross-tab reads.
+- Current PWA coverage is 37 passes and two existing CDP push-simulation capability
+  skips across 39 unique cases. The initial 36-case run had 30 passes, two skips,
+  three new standalone tests expecting browser-only readiness copy and one inherited
+  WebKit account-case timeout. Standalone tests now await the actual active worker;
+  all three pass. Trace inspection located the cumulative 60s account deadline at
+  the final return-to-account synchronization; Windows WebKit also logged internal
+  network errors during cleanup. Connectivity/date/isolation and returning to saved
+  work are now separate cases with all assertions retained, explicit foreground
+  interaction and unchanged 60s budgets; all six cases pass on three engines.
+  Cold legacy/marked offline launches, search, cloud updates, active-query clearing
+  on account switch, API-cache exclusion and conservative two-version updates pass.
+
+Synthetic reports/screenshots remain ignored under `test-results/search-regressions/`,
+`search-stress-final/`, `search-pwa/`, `search-pwa-final/`, `search-account-split-final/`
+and `runtime-deployment/`. Mobile Italian/dark and desktop English/light search
+screenshots were inspected. The disposable MySQL/Mailpit containers, volume and
+network were removed; both existing MySQL services remain healthy.
+
+Installed the verified frontend in the existing checkout and restarted only its API.
+All 27 new distribution files match live Tailscale SHA-256 checks; all 19 previous
+hashed assets remain served for open clients. Local/Tailscale database health passes;
+API/reminder worker remain active with empty error logs. Live isolated Chromium
+contexts at 375px Italian/dark and 1440px English/light verify saved startup choice,
+legacy standalone/browser-link precedence, search/details/deletion and cold offline
+search, with zero page errors. No personal workspace was opened or edited.
+The previous distribution is retained locally for rollback.
+No backend source, environment, database, session, Tailscale configuration, Git index,
+commit or push change. Existing PWA windows must close to activate the downloaded update.
+Physical phone icon launch, system keyboard/manual assistive technology and actual
+push delivery remain unverified; simulated standalone startup is not a phone claim.
+Handoff: inspect `src/app/initial-entry.ts`, `src/features/planner/AppointmentSearch.tsx`
+and `appointment-search-rules.ts`; confirm cold icon launch on the owner's phone.
+
 **Delete from appointment details — implemented and installed (2026-11-13).**
 The owner explicitly requested Delete in the detail opened from Calendar. Added
 the existing red/trash Delete action alongside Close/Edit in
@@ -36,8 +205,7 @@ health passes; all 27 new distribution files match SHA-256 and all 18 previous h
 assets remain served. Live isolated Chromium guest contexts verify creation, detail
 deletion/cancel/focus and reload at 375px Italian/dark and 1440px English/light,
 with zero page errors. No personal workspace was opened or edited. API/reminder worker
-remain active with empty error logs. Rollback distribution:
-`../Orbit/node_modules/.cache/orbit-runtime/detail-delete-2026-11-13T12-50-31-700Z/previous-dist`.
+remain active with empty error logs. The rollback distribution is retained locally.
 Ignored live checks/screenshots are in `test-results/runtime-deployment/`.
 Existing PWA windows must close to activate the downloaded update. No backend,
 environment, database, session, source commit or push change. Physical phone,
@@ -60,9 +228,8 @@ at 200% text, 375px phone, 768px landscape and 1023px; selection/focus, creation
 view persistence, counts, task records, month switching, reflow and axe checks pass.
 Synthetic 375px/light/Italian and 320px/enlarged/dark screenshots were inspected.
 
-Deployed the verified frontend to the existing installation, retaining the previous
-distribution under its ignored
-`node_modules/.cache/orbit-runtime/mobile-views-2026-11-13T12-38-00-459Z/previous-dist`.
+Deployed the verified frontend to the existing installation and retained the previous
+distribution locally for rollback.
 Local/Tailscale database health passes; all 27 new distribution files match their
 SHA-256 hashes and all 16 previous hashed assets remain available. Live isolated
 Chromium contexts verify distinct views, Month/preferences and offline reload at
@@ -90,9 +257,8 @@ settings and horizontal-overflow checks, with zero page errors. Both screenshots
 were inspected. The ignored smoke script/artifacts are in
 `test-results/runtime-deployment/`; no personal workspace was opened or edited.
 
-The complete previous distribution is retained in the original checkout at
-`node_modules/.cache/orbit-runtime/deployment-2026-11-13T10-57-32-252Z/previous-dist`.
-Its sibling `release.json` owns new file hashes and the deployment API logs.
+The complete previous distribution, file hashes and deployment logs are retained
+locally for rollback.
 Existing PWA windows retain their current version until all Orbit windows close;
 no forced reload, storage clearing or service-worker removal was performed.
 Physical-phone behavior and real email/push delivery remain unverified.

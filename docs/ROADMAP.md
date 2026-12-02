@@ -1,5 +1,42 @@
 # Roadmap
 
+## Owner request — Orbit-Public publication remediation (2026-12-02)
+
+**Status:** Local npm and container blockers resolved. Exact-commit hosted checks
+and owner authorization for publication are pending.
+
+DEC-049 updates the dependency and service-image pins from DEC-044, with the same
+security thresholds and narrow Oracle exceptions. [Publication](PUBLICATION.md)
+owns the remaining source-release gates. Stable release and production deployment
+remain separate.
+
+## Owner request — Reviewed ICS invitation import (2026-12-01)
+
+**Status:** Implemented and locally verified (2026-12-01); installed at the owner's
+restart request (2026-12-02).
+
+DEC-048 adds a bounded, local file import with explicit preview/selection, duplicate
+protection, atomic outbox writes and existing appointment actions. Guest/offline use
+and account synchronization retain schema v8/backup v7. All-day events and recurring
+series are explicitly unsupported; mailbox connection, RSVP, source subscriptions
+and automatic updates remain outside this delivery. [ICS import](ICS_IMPORT.md)
+owns behavior and limits; project context owns executed checks and the later authorized
+runtime update. Existing configuration and user data remain preserved.
+
+## Owner request — Appointment search and installed start page (2026-11-13)
+
+**Status:** Implemented, locally verified and installed (2026-11-13).
+
+DEC-047 adds device-local title/note search across all cached appointments, period
+filters, existing appointment actions and a return to the original calendar view.
+The DEC-045 refinement fixes marked/legacy standalone starts without redirecting
+manual navigation, notification links or active drafts on resume. No data/schema,
+API or backup change. Search in resources/contacts, recurrence, quick duplication/
+moving and source publication remain outside this request. Project context owns
+executed checks and delivery evidence.
+Physical phone icon launch remains a separate confirmation; simulated standalone,
+offline, account-isolation and three-engine browser checks are recorded in context.
+
 ## Owner request — Month overview and faster navigation (2026-11-12)
 
 **Status:** Implemented, locally verified and subsequently installed at the owner's

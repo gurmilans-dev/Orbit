@@ -40,8 +40,8 @@ Do not run destructive test fixtures against a production MySQL instance.
 
 ## Restart an existing Windows installation
 
-The source candidate now builds a pinned MySQL 8.4.13 runtime and uses Mailpit
-1.33.0. Existing installations are not upgraded by copying source files.
+The source candidate builds pinned MySQL 8.4.13.1 and Mailpit 1.34.1 images with
+targeted OS package fixes. Copying source files leaves existing containers in place.
 `docker compose up`/`pnpm db:up` can replace service containers; before deliberately
 applying these image changes, back up the database, verify MySQL's supported upgrade
 procedure and restoration, and preserve the existing volume. Use `compose start`

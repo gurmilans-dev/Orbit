@@ -239,6 +239,15 @@ _Proposed (not built):_ Inbox triage one-at-a-time mode on phones.
 
 ## Appointment detail and optional fields (DEC-033)
 
+DEC-048 adds a compact Import .ics action alongside Planner search, with a labelled
+upload icon on narrow screens. The existing native dialog presents a file field,
+plain-text privacy/compatibility guidance and checkbox preview rows with full dates,
+times and explicit duplicate/unsupported reasons. Notes/resources/contacts are behind
+native disclosures; links remain inert text in preview. Fifty rows render initially.
+The existing footer provides Cancel and a counted Import selected primary action.
+Phone opening focuses the heading, never the keyboard. Pending writes disable
+replacement/close; failures retain the preview and selection for retry.
+
 Appointment titles and calendar blocks open a read-only dialog over the current
 workspace; editing is explicit. The detail presents the civil date, exact local time
 and viewing zone, notes, a primary Join action, resources, contact compose actions and
@@ -402,3 +411,19 @@ No appointments is literal, never a promise of availability. Planner has one com
 month/year jump dialog with existing bounded-modal focus and sticky actions. Settings
 uses native radio patterns for device-only Today/Planner start choice. Preference
 write failure reports visit-only behavior; active tabs retain their own navigation.
+
+## Appointment search (DEC-047)
+
+Search is a transient section replacing the Planner presentation while preserving
+its date/view. Put its compact command beside the view switch; phones show the
+44px named search icon so creation controls keep their compact two-button row.
+The section has a heading, Back to planner, a labelled search field and ordinary
+All/Upcoming/Past filter buttons with pressed state. Focus the field on desktop;
+phone entry focuses the heading until the user taps the field. Empty input,
+loading, recoverable read failure and no matches have distinct feedback.
+Reuse appointment rows with full civil dates, existing time/DST labels, short notes,
+join/actions and Show in planner. Groups distinguish ongoing/upcoming from past;
+count all matches while initially rendering 50 with Show more. Details/editors keep
+their existing modal focus, confirmation and draft behavior. Search text is not saved.
+Start-page help explains full launch versus foreground resume. The marked/legacy
+standalone entry policy in DEC-045 retains the existing visual design.

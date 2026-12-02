@@ -119,6 +119,19 @@ export function formatEventTime(instant: string, zone: string): string {
   }).format(date);
 }
 
+/** Instants may map beyond the civil editor's years 1–9999 at a timezone boundary. */
+export function formatEventDate(instant: string, zone: string): string {
+  const date = localEventFields(instant, zone).date;
+  return new Intl.DateTimeFormat(dateLocale(), {
+    timeZone: zone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    era: isCalendarDate(date) ? undefined : 'short',
+  }).format(new Date(instant));
+}
+
 export function eventTimeLabel(
   startsAt: string,
   endsAt: string,

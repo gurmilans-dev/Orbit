@@ -19,9 +19,11 @@ const messages = defineMessages(
 export function CollectionSearch({
   value,
   onChange,
+  label,
 }: {
   value: string;
   onChange: (value: string) => void;
+  label?: string;
 }) {
   const t = useMessages(messages);
   const input = useRef<HTMLInputElement>(null);
@@ -32,8 +34,8 @@ export function CollectionSearch({
         ref={input}
         className="collection-search-input"
         type="search"
-        aria-label={t.search}
-        placeholder={t.search}
+        aria-label={label ?? t.search}
+        placeholder={label ?? t.search}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

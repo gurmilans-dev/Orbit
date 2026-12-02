@@ -1,0 +1,11 @@
+Orbit bundles unmodified ical.js 2.2.1 under the Mozilla Public License 2.0.
+The license is distributed alongside this file as ical-js-LICENSE.txt and is
+also included in the generated bundled dependency notices.
+
+Source code for this exact version (including lib/ical/*.js) is available at:
+https://registry.npmjs.org/ical.js/-/ical.js-2.2.1.tgz
+
+Upstream project and source history:
+https://github.com/kewisch/ical.js
+
+No ical.js source files have been modified by Orbit.

@@ -13,6 +13,12 @@ notices (SIL OFL 1.1) and the Workbox notice (MIT) are copied from
 Fonts are served locally. Lucide icons come from the pinned `lucide-react` package;
 its ISC notice is included in the generated dependency notices.
 
+Calendar-file import bundles unmodified `ical.js` 2.2.1 (MPL-2.0). Its full
+[license](public/licenses/ical-js-LICENSE.txt) and exact-version
+[source availability notice](public/licenses/ical-js-SOURCE.txt) are distributed
+in `dist/licenses/` alongside the generated dependency notices. The package source
+is available at the URL in that notice; Orbit does not modify covered library files.
+
 The Orbit mark is defined in repository SVG/React code; PNG app icons are generated
 by `scripts/icons.mjs`. Five README screenshots were visually reviewed with synthetic
 records. These observations establish repository provenance, not independent proof

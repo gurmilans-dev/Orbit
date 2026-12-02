@@ -120,3 +120,19 @@ export async function readCalendarEvents(
     );
   }
 }
+
+/** Separate from period reads: subscribed only while a nonempty appointment search is open. */
+export async function readSearchableCalendarEvents(
+  database: OrbitDatabase,
+): Promise<CalendarEvent[]> {
+  try {
+    return (await database.calendarEvents.toArray()).map((event) =>
+      calendarEventSchema.parse(event),
+    );
+  } catch (cause) {
+    throw new PersistenceError(
+      'Your appointments could not be loaded. Stored records have not been changed.',
+      cause,
+    );
+  }
+}

@@ -20,34 +20,35 @@ data, personal backups, generated builds or ignored test artifacts.
 
 ## Security boundary
 
-The pinned MySQL 8.4.13 runtime removes unused MySQL Shell and its vulnerable Python
-environment. Mailpit 1.33.0 is pinned by digest. Complete current amd64 scans show
-zero critical and five high MySQL matches, all specifically reviewed Oracle FIPS
-false positives, with no unreviewed high/critical match. Mailpit has zero high/critical.
-Exact-version exceptions expire 2027-02-04. See [container evidence](CONTAINER_AUDIT.md)
-for raw counts, vendor references and reproduction; medium findings remain visible.
+**Local remediation verified on 2026-12-02.** The current Orbit-Public worktree
+resolves all ten prior npm advisory entries, including the seven in the production
+audit on 2026-12-01. Both full and production audits report zero advisories. The
+lockfile updates React Router, ESLint and typescript-eslint, with scoped pins for
+cross-spawn, glob, minimatch and Terser. Workbox's patched glob override is covered
+by builds and browser PWA verification. [DEC-049](DECISIONS.md#dec-049--publication-dependency-remediation)
+records why the override is needed and when to remove it.
 
-Current `pnpm audit --prod --json` reports zero advisories. The full audit reports
-two moderate and one low build-only advisory through current Workbox/deepmerge.
-The application does not use those paths to process untrusted domain imports or
-patterns. Controlled builds, lockfile policy and preserved notices remain required;
-no arbitrary major override or blanket advisory exclusion is used. Dependabot tracks
-security advisories. Routine version PRs are paused for the initial publication
-(`open-pull-requests-limit: 0`); enabling them later must preserve MySQL 8.4 rather
-than automatically selecting a new major. This is an explicit bounded residual risk, not an
-advisory-free claim.
+The pinned MySQL 8.4.13.1 and Mailpit 1.34.1 service images pass the current amd64
+Grype gate with targeted package updates. MySQL's five exact FIPS matches remain
+visible as reviewed false positives and expire 2027-02-04. See
+[container evidence](CONTAINER_AUDIT.md) for all severity counts, vendor evidence
+and reproduction. The existing installation retains its own images and data.
 
-The security workflow scans candidate files and all candidate commits with Gitleaks,
-then complete image inventories with a fresh Grype database. It fails for new
-high/critical/unknown matches, stale databases or expired exceptions. Tools and
-actions are version-pinned; downloaded scanner archives are checksum-verified.
+The security workflow scans the source tree and reachable Git history with
+Gitleaks, then the built service images with Grype. It blocks unreviewed
+high/critical/unknown matches, stale databases and expired exceptions. Actions and
+tools remain pinned. Scanner archives are checksum-verified. Dependabot tracks
+advisories, with routine version PRs paused for the initial publication.
+
+The updated worktree still needs a reviewed commit and green GitHub results for
+that commit. The failed scheduled run of 2026-11-30 belongs to the older remote
+commit, before the remediation.
 
 ## Verification and exact-commit status
 
-Local tests use synthetic data and disposable MySQL/Mailpit services, never the
-existing personal database or environment. Commands and final local results are
-recorded below before the initial commit. The previous audit's 411 reconciled
-browser cases are historical evidence, not a new full browser run.
+Local tests use synthetic data and disposable MySQL/Mailpit services. See the latest
+[local verification](PROJECT_CONTEXT.md#current-development-phase). The previous
+audit's 411 reconciled browser cases are historical evidence.
 
 The authoritative hosted result for the exact main commit is the
 [Actions dashboard](https://github.com/gurmilans-dev/Orbit/actions). Require both
@@ -55,7 +56,7 @@ The authoritative hosted result for the exact main commit is the
 **Source and container security** to pass. Local results do not substitute for
 GitHub-hosted execution; do not infer a green run from the presence of workflow files.
 
-Local evidence on the final application sources, 2026-11-06:
+Historical local evidence from 2026-11-06:
 
 | Check                           | Result                                                                                                                                                                                           |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

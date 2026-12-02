@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { emailToken } from '../../server/tests/helpers';
 import { addTodayTask } from '../e2e/task-helpers';
 import { emptySnapshot } from '../../shared/contracts';
+import { createEventThroughUI } from '../e2e/event-helpers';
+import { openAppointmentSearch } from '../e2e/appointment-search-helpers';
 const password = 'Synthetic orbit passphrase!';
 let address = 10;
 test.beforeEach(async ({ request, context }) => {
@@ -106,6 +108,7 @@ test('account switching requires connectivity and never exposes the previous wor
   const other = await isolated.newPage();
   try {
     const emailB = await register(other);
+    await page.bringToFront();
     await page.goto('/#/planner');
     await page.getByRole('button', { name: 'Month', exact: true }).click();
     const today = await page
@@ -130,7 +133,9 @@ test('account switching requires connectivity and never exposes the previous wor
     await context.setOffline(false);
     await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(dialog).not.toBeVisible();
+    await sibling.bringToFront();
     await expect(sibling.locator('.account-identity')).toContainText(emailB);
+    await page.bringToFront();
     await page.goto('/#/planner');
     await expect(
       page.locator('.month-day[aria-pressed="true"]'),
@@ -144,6 +149,32 @@ test('account switching requires connectivity and never exposes the previous wor
     await expect(
       other.getByText('Only belongs to account A', { exact: true }),
     ).not.toBeVisible();
+  } finally {
+    await isolated.close();
+    await context.setOffline(false);
+  }
+});
+
+test('switching back to an account preserves its work after another account was active', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const emailA = await register(page);
+  await signIn(page, emailA);
+  await capture(page, 'Only belongs to account A');
+  const isolated = await browser.newContext({
+    baseURL: baseURL!,
+    extraHTTPHeaders: { 'x-orbit-test-device': String(address++) },
+  });
+  const other = await isolated.newPage();
+  try {
+    const emailB = await register(other);
+    await signIn(page, emailB);
+    await page.goto('/#/inbox');
+    await expect(
+      page.getByText('Only belongs to account A', { exact: true }),
+    ).not.toBeVisible();
     await signIn(page, emailA);
     await page.goto('/#/inbox');
     await expect(
@@ -151,9 +182,79 @@ test('account switching requires connectivity and never exposes the previous wor
     ).toBeVisible();
   } finally {
     await isolated.close();
-    await context.setOffline(false);
   }
 });
+test('appointment search follows cloud changes and clears the active query when another tab switches accounts', async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const emailA = await register(page);
+  await signIn(page, emailA);
+  const phone = await browser.newContext({
+    baseURL: baseURL!,
+    extraHTTPHeaders: { 'x-orbit-test-device': String(address++) },
+    viewport: { width: 375, height: 812 },
+  });
+  const mobile = await phone.newPage();
+  try {
+    const emailB = await register(mobile);
+    await page.goto('/#/planner');
+    await createEventThroughUI(
+      page,
+      'Synthetic cloud searchable appointment',
+      '2028-02-29',
+    );
+    await page.goto('/#/settings');
+    await page.getByRole('button', { name: 'Sync now', exact: true }).click();
+    await expect(page.locator('.account-identity')).toContainText('Synced');
+    await signIn(mobile, emailA);
+    await mobile.goto('/#/planner');
+    await openAppointmentSearch(mobile, 'cloud searchable');
+    await page.goto('/#/planner');
+    await openAppointmentSearch(page, 'cloud searchable');
+    const mobileRow = mobile.locator('.appointment-search .event-row');
+    await mobileRow.locator('summary').click();
+    await mobileRow.getByRole('button', { name: 'Edit', exact: true }).click();
+    const editor = mobile.getByRole('dialog', {
+      name: 'Edit appointment',
+      exact: true,
+    });
+    await editor
+      .getByLabel('Title', { exact: true })
+      .fill('Synthetic cloud searchable updated');
+    await editor.getByRole('button', { name: 'Save changes' }).click();
+    await expect(editor).not.toBeVisible();
+    await mobile.goto('/#/settings');
+    await mobile.getByRole('button', { name: 'Sync now', exact: true }).click();
+    await expect(mobile.locator('.account-identity')).toContainText('Synced');
+    await page.bringToFront();
+    await expect(page.locator('.appointment-search .event-row')).toContainText(
+      'Synthetic cloud searchable updated',
+      { timeout: 20_000 },
+    );
+    await expect(page.getByRole('searchbox')).toHaveValue('cloud searchable');
+    const switcher = await context.newPage();
+    await signIn(switcher, emailB);
+    await expect(page.locator('.appointment-search')).toHaveCount(0);
+    await page.bringToFront();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByRole('searchbox').fill('cloud searchable');
+    await expect(page.locator('.appointment-search .event-row')).toHaveCount(0);
+    await expect(
+      page.getByText(
+        'No matching appointments. Try different words or another period.',
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await switcher.close();
+  } finally {
+    await phone.close();
+  }
+});
+
 async function register(page: Page) {
   await page.bringToFront();
   const email = `orbit-pwa-${randomUUID()}@example.test`;

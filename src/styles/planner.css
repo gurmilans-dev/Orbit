@@ -1,4 +1,45 @@
 /* DEC-035: a compact command bar and a readable, actionable agenda. */
+.ics-import {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ics-import input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.ics-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ics-preview-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ics-preview-item {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--orbit-border);
+  overflow-wrap: anywhere;
+}
+.ics-select-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+.ics-select-row input {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
+.ics-notes {
+  white-space: pre-wrap;
+}
 .planner-page > .page-header {
   margin-bottom: 1.5rem;
 }
@@ -70,6 +111,12 @@
 }
 .planner-command-bar .planner-view-switch {
   display: flex;
+}
+.planner-browse-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
 }
 .planner-zone {
   margin-block: 0.625rem 1rem;
@@ -354,6 +401,55 @@
 }
 
 /* DEC-045: month overview with an ordinary selected-day agenda. */
+.appointment-search-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.appointment-search-header h2 {
+  font-family: var(--font-ui);
+  font-size: 1rem;
+}
+.appointment-search form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.appointment-search .collection-search {
+  flex: 1 1 16rem;
+  max-width: 100%;
+}
+.appointment-search .view-controls {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.appointment-search-group {
+  margin-block: 1.25rem;
+}
+.appointment-search-group h3 {
+  font-size: 0.8125rem;
+  margin-bottom: 0.5rem;
+}
+.appointment-search .event-list {
+  margin: 0;
+  padding: 0 1rem;
+  list-style: none;
+  border: 1px solid var(--orbit-border);
+  border-radius: var(--radius-surface);
+  background: var(--orbit-surface);
+}
+.appointment-search .event-row {
+  min-width: 0;
+}
+.appointment-search .task-copy > .button {
+  justify-self: start;
+  width: auto;
+}
+
 .planner-workspace[data-view='month'] {
   container-type: inline-size;
 }
@@ -499,6 +595,22 @@
   .planner-command-bar .planner-view-switch {
     width: 100%;
     display: flex;
+  }
+  .planner-browse-controls {
+    width: 100%;
+  }
+  .planner-command-bar .planner-browse-controls .planner-view-switch {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .planner-browse-controls .planner-search-button {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  .planner-search-label {
+    display: none;
   }
   .planner-view-switch .button {
     flex: 1 1 0;

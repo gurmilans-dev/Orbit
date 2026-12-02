@@ -16,7 +16,7 @@ const report = () => ({
     {
       artifact: {
         name: 'openssl',
-        version: '1:3.5.8-2.0.1.el9_8',
+        version: '1:3.5.9-1.0.1.el9_9',
         type: 'rpm',
       },
       vulnerability: {

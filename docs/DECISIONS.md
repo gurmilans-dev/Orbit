@@ -55,6 +55,8 @@ directions. Do not recycle IDs or log routine implementation details.
 | [DEC-042](#dec-042--private-recovery-queue-and-bounded-account-synchronization) | Private recovery and account budgets               | Accepted              |
 | [DEC-043](#dec-043--preserve-reviewed-revisions-and-reset-session-ordering)     | Reviewed revisions and reset-session ordering      | Accepted              |
 | [DEC-044](#dec-044--clean-source-publication-candidate)                         | Clean source publication candidate                 | Accepted              |
+| [DEC-048](#dec-048--reviewed-local-icalendar-import)                            | Reviewed local iCalendar import                    | Accepted              |
+| [DEC-049](#dec-049--publication-dependency-remediation)                         | Publication dependency remediation                 | Accepted              |
 
 ## DEC-001 — Local-first storage
 
@@ -1695,6 +1697,16 @@ read the latest saved value. The selected civil date lives only in the workspace
 memory above routes, resetting on reload/account change. No database migration,
 backend contract, dependency or deployment is introduced.
 
+Owner refinement, 2026-11-13: resolve installed entry once before the router. Keep
+manifest identity/scope but mark new launches with `./?launch=pwa`, removing only
+that marker after resolution. In standalone only, a parameter-free legacy
+`#/today` document entry uses the saved start page. This narrowly supersedes the
+explicit-route rule above for that legacy launcher; browser URLs, parameterized
+deep links and notifications retain their destinations. Manual navigation and
+foreground resume never trigger this resolver. Failed preference writes retain
+the existing explicit session-only feedback. Physical installed-phone startup
+must be verified separately from simulated browser display modes.
+
 ## DEC-046 — Distinct mobile Planner views
 
 Status: Implemented — correction of owner-reported indistinguishable views, 2026-11-13.
@@ -1707,3 +1719,70 @@ The week strip still selects and focuses a day and prefills the command-bar
 editors. Mobile day rows retain counts without duplicate creation actions.
 Reuse existing day components, tokens, query scope and stored view preference;
 no data, sync, schema or navigation contract changes.
+
+## DEC-047 — Local appointment search
+
+Status: Accepted — owner-approved implementation plan, 2026-11-13.
+
+Search is an independent transient Planner mode, available from Calendar/Agenda/
+Month through a compact command. Preserve the mounted workspace's date/view and
+editor ownership. Search all locally cached appointments in the active namespace,
+subscribing only for a nonempty query and reusing the collection between keystrokes.
+Normalize case, diacritics and whitespace; require every word in title/notes,
+debounce by 200ms, and exclude contact/resource fields from matching. Default All
+groups ongoing/upcoming first (ascending start), then past (descending end), with
+UUID tie-breaks. End equals now is past; refresh classification every visible minute
+and on foreground return. Render 50 rows, expanding by 50; query/filter changes
+reset that limit. Existing detail, join, edit and confirmed deletion remain.
+Show in planner selects the start's viewing-zone civil date in the original view.
+Keep text/filter/results through modal interactions, never through page/account
+changes or reload. No query in URLs, telemetry, synchronization or backups; no
+API/schema/dependency change. Reuse current tokens, native controls and 44px targets.
+UTC boundary records remain searchable/readable even when the viewing-zone date
+falls outside the civil editor's supported years; disable Show in planner for that
+date without changing the stored instant or widening calendar bounds.
+
+## DEC-048 — Reviewed local iCalendar import
+
+Status: Accepted — owner requested adding calendar-file import, 2026-12-01.
+
+Add Import .ics to the compact Planner command bar. Parse a bounded UTF-8 file
+locally with pinned ical.js 2.2.1, preview every supported/unsupported entry and
+require selection/confirmation before an atomic, duplicate-checked addition.
+Existing native dialogs, device focus behavior, 44px controls and EN/IT copy remain.
+No mailbox access, AI transfer, automatic URL/attachment requests, RSVP, calendar
+subscription or automatic source updates. File reminders remain off.
+
+Preserve current timed CalendarEvent/UTC/IANA semantics. All-day records and
+recurring series/exceptions are explicitly unavailable, rather than approximated.
+Resolve embedded custom zones locally; reject unresolved/nonexistent times and
+show conversion/first-fold warnings. Never silently truncate titles or notes.
+UUIDv5 based on source UID (content fallback) provides stable identity without
+persisting the original UID/file; it grants no ownership. Also compare normalized
+title/start/end to existing records. Recheck within the transaction, preserve
+existing edits and commit one outbox group with the whole batch. Retain the
+existing server revision/tombstone/conflict protections. No schema/API/backup
+format change; schema v8 and format v7 remain. Source/license notices accompany
+the unmodified MPL dependency. [ICS import](ICS_IMPORT.md) owns detailed limits;
+project context owns verification and physical-phone limitations.
+
+## DEC-049 — Publication dependency remediation
+
+Status: Accepted through owner authorization of Orbit-Public remediation, 2026-12-02.
+
+Refresh the pinned MySQL 8.4 and Mailpit images. Apply signed SQLite, OpenSSL and
+BusyBox package fixes at exact versions while the upstream images lag. The
+Compose stack and security workflow build and verify the same service images.
+Keep the narrow Oracle FIPS exception policy and its original expiry. Review
+the pinned packages when upstream images include the fixes.
+
+Resolve current npm advisories with compatible React Router and lint upgrades
+and scoped overrides. Cross-spawn 7.1.2 keeps the advisory fix and restores
+Windows PATH resolution for pnpm batch shims. Workbox 7.4.1 calls globSync with
+cwd, follow and ignore.
+All three options remain supported by patched glob 14 on Node 24. Verify precache,
+cold offline use and updates across the browser engines. Remove the override when
+Workbox ships a patched dependency.
+
+This updates DEC-044's versions and leaves publication contingent on the exact
+commit passing hosted checks. Local validation covers disposable services.

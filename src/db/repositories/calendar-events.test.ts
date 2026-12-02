@@ -5,6 +5,7 @@ import {
   updateCalendarEvent,
   deleteCalendarEvent,
   readCalendarEvents,
+  readSearchableCalendarEvents,
 } from './calendar-events';
 
 let database: OrbitDatabase;
@@ -23,6 +24,30 @@ const draft = {
   timeZone: 'Europe/Rome',
 };
 describe('calendar event persistence', () => {
+  it('reads distant appointments independently of the visible calendar interval and preserves corrupt records on failure', async () => {
+    const record = await createCalendarEvent(database, {
+      ...draft,
+      startsAt: '2028-01-01T08:00:00.000Z',
+      endsAt: '2028-01-01T09:00:00.000Z',
+    });
+    expect(
+      await readCalendarEvents(
+        database,
+        '2026-10-19T00:00:00.000Z',
+        '2026-10-20T00:00:00.000Z',
+      ),
+    ).toEqual([]);
+    expect(await readSearchableCalendarEvents(database)).toEqual([record]);
+    await database.calendarEvents.update(record.id, {
+      startsAt: 'synthetic-invalid-instant',
+    });
+    await expect(readSearchableCalendarEvents(database)).rejects.toThrow(
+      'could not be loaded',
+    );
+    expect((await database.calendarEvents.get(record.id))?.startsAt).toBe(
+      'synthetic-invalid-instant',
+    );
+  });
   it('creates, edits and reopens stable instants, timezone and unrelated fields', async () => {
     const event = await createCalendarEvent(database, draft);
     vi.useFakeTimers({ toFake: ['Date'] });

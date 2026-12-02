@@ -1,6 +1,13 @@
 # Release readiness
 
-## Source-publication candidate — 2026-11-06
+## Orbit-Public source candidate — 2026-12-02
+
+The current worktree resolves the npm and amd64 image blockers from the pre-publication
+audit. Both npm audits and the complete advisory gate for the updated images pass.
+A reviewed commit and green GitHub checks on that exact commit are still required.
+See [publication](PUBLICATION.md) for the remaining owner, CI and visibility gates.
+
+## Historical source-publication candidate — 2026-11-06
 
 The owner authorized an isolated, single-initial-commit private GitHub repository
 and delegated the license choice. MIT and a GitHub noreply author identity are

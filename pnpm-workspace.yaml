@@ -3,3 +3,12 @@ allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
   - '@fastify/static@10.1.10'
+
+overrides:
+  cross-spawn@7: 7.1.2
+  '@fastify/static>glob': 14.0.7
+  # Workbox 7.4.1 uses globSync with cwd, follow and ignore, supported by glob 14.
+  # Remove when Workbox depends on a version patched for GHSA-3g3m-2fjr-6pw4.
+  'workbox-build>glob': 14.0.7
+  minimatch@11: 11.0.10
+  terser@5: 5.51.4
