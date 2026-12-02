@@ -9,6 +9,25 @@ scores, streaks or productivity pressure.
 
 ## Current development phase
 
+**Hosted browser follow-up (2026-12-02).** For commit `43c7648`, the GitHub
+quality and backend jobs and the separate security workflow passed. Chromium,
+Firefox and WebKit failed the Month reflow check at 1024px and 200% text before
+reaching the Axe scan. The horizontal overflow was reproduced locally on
+Windows and Ubuntu 24.04 with the pinned Playwright browsers.
+
+The Planner command groups now wrap within the available content width.
+Notification activation waits for the current account's device binding and shows
+the preparation state in both languages. The notification end-to-end test holds
+account initialization until it verifies that activation is disabled, then
+exercises the original notification error and recovery paths.
+
+`pnpm quality:check` passes with 263 application and ten tooling tests. On
+Windows, the 1024px Month check passes in all three engines, including Axe
+and keyboard checks. The notification feedback test passes 18 runs (three
+engines, two languages, three repetitions), and seven Chromium PWA account
+and worker cases pass with synthetic data. All these targeted runs use zero
+retries.
+
 **Orbit-Public publication remediation (2026-12-02).** DEC-049 updates the
 dependency lockfile, both Compose images, and the security CI pins. The npm full
 and production audits report zero advisories. A fresh Grype database confirms

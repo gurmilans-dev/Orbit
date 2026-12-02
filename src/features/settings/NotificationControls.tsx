@@ -86,10 +86,12 @@ export function NotificationControls() {
       setBusy(false);
     }
   }
-  const enabled =
+  const deviceBinding =
     current.status === 'ready' &&
-    current.data?.enabled &&
-    current.data.accountId === context?.account?.id;
+    current.data?.accountId === context?.account?.id
+      ? current.data
+      : undefined;
+  const enabled = deviceBinding?.enabled ?? false;
   return (
     <section
       className="settings-section"
@@ -111,7 +113,9 @@ export function NotificationControls() {
                   ? t.on
                   : config.status === 'ready' && !config.data.enabled
                     ? t.unconfigured
-                    : t.off}
+                    : !deviceBinding && current.status !== 'error'
+                      ? t.preparing
+                      : t.off}
         </p>
         <p className="field-help">{t.privacy}</p>
         <p className="field-help">
@@ -154,6 +158,7 @@ export function NotificationControls() {
             disabled={
               busy ||
               enabled ||
+              !deviceBinding ||
               !context?.account?.verified ||
               !pushSupported() ||
               permission === 'denied' ||

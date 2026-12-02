@@ -105,15 +105,19 @@
 .planner-command-bar .planner-actions {
   margin: 0 0 0 auto;
   gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
 }
 .planner-view-switch .button {
   min-height: 44px;
 }
 .planner-command-bar .planner-view-switch {
   display: flex;
+  flex-wrap: wrap;
 }
 .planner-browse-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;

@@ -15,11 +15,22 @@ for (const language of ['en', 'it'] as const) {
       email: 'synthetic-push@example.test',
       verified: true,
     };
+    const releaseBinding = 'orbit:test-release-notification-binding';
     await page.addInitScript(
-      ({ language, account }) => {
+      ({ language, account, releaseBinding }) => {
         localStorage.setItem('orbit.language', language);
         localStorage.setItem('orbit.theme', 'dark');
         localStorage.setItem('orbit.active-account', JSON.stringify(account));
+        // Hold initialization while the cached account and server config become available.
+        void navigator.locks.request(
+          'orbit-account-change',
+          () =>
+            new Promise<void>((resolve) => {
+              window.addEventListener(releaseBinding, () => resolve(), {
+                once: true,
+              });
+            }),
+        );
         // Permission, subscription and delivery are simulated; no external push is sent.
         const subscription = {
           toJSON: () => ({
@@ -51,7 +62,7 @@ for (const language of ['en', 'it'] as const) {
             }),
         });
       },
-      { language, account },
+      { language, account, releaseBinding },
     );
     await page.route('**/api/v1/**', (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -90,6 +101,11 @@ for (const language of ['en', 'it'] as const) {
           : { json: { ok: true } },
       );
     });
+    const configLoaded = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/v1/notifications/config' &&
+        response.ok(),
+    );
     await page.goto('/#/settings');
     const controls = page.getByRole('region', {
       name:
@@ -104,7 +120,21 @@ for (const language of ['en', 'it'] as const) {
         : 'Enable on this device';
     const send =
       language === 'it' ? 'Invia notifica di prova' : 'Send test notification';
-    await controls.getByRole('button', { name: enable, exact: true }).click();
+    const enableButton = controls.getByRole('button', {
+      name: enable,
+      exact: true,
+    });
+    await configLoaded;
+    await expect(controls.getByRole('status')).toHaveText(
+      language === 'it'
+        ? 'Preparazione delle notifiche su questo dispositivo…'
+        : 'Preparing notifications on this device…',
+    );
+    await expect(enableButton).toBeDisabled();
+    await page.evaluate((event) => {
+      window.dispatchEvent(new Event(event));
+    }, releaseBinding);
+    await enableButton.click();
     await expect(controls.getByRole('button', { name: send })).toBeEnabled();
     const previous = subscribed;
     await controls.getByRole('button', { name: send }).click();
@@ -139,7 +169,7 @@ for (const language of ['en', 'it'] as const) {
         exact: true,
       })
       .click();
-    await controls.getByRole('button', { name: enable, exact: true }).click();
+    await enableButton.click();
     outcome = '';
     await controls.getByRole('button', { name: send }).click();
     await expect(controls.locator('.form-feedback')).toContainText(

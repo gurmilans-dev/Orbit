@@ -69,6 +69,7 @@ export const notificationMessages = defineMessages(
     denied:
       'Notifications are blocked. Change the permission in your browser settings to enable them.',
     off: 'Push notifications are off on this device.',
+    preparing: 'Preparing notifications on this device…',
     permission: 'Browser permission',
     granted: 'Allowed',
     default: 'Not requested',
@@ -159,6 +160,7 @@ export const notificationMessages = defineMessages(
     denied:
       'Le notifiche sono bloccate. Per attivarle, cambia il permesso nelle impostazioni del browser.',
     off: 'Le notifiche push sono disattivate su questo dispositivo.',
+    preparing: 'Preparazione delle notifiche su questo dispositivo…',
     permission: 'Permesso del browser',
     granted: 'Consentito',
     default: 'Non richiesto',

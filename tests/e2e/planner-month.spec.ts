@@ -330,11 +330,14 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     await expect(selected).toHaveAttribute('data-date', '2026-11-19');
     await expect(selected).toBeFocused();
     await expect(selected).toBeInViewport({ ratio: 1 });
+    const { scrollWidth, viewportWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      viewportWidth: innerWidth,
+    }));
     expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
+      scrollWidth,
+      'Planner reflows at 200% text size',
+    ).toBeLessThanOrEqual(viewportWidth);
     expect(
       (
         await new AxeBuilder({ page })

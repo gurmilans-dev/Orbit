@@ -40,9 +40,12 @@ high/critical/unknown matches, stale databases and expired exceptions. Actions a
 tools remain pinned. Scanner archives are checksum-verified. Dependabot tracks
 advisories, with routine version PRs paused for the initial publication.
 
-The updated worktree still needs a reviewed commit and green GitHub results for
-that commit. The failed scheduled run of 2026-11-30 belongs to the older remote
-commit, before the remediation.
+The [security workflow on `43c7648`](https://github.com/gurmilans-dev/Orbit/actions/runs/46961354666)
+passed. The [quality workflow](https://github.com/gurmilans-dev/Orbit/actions/runs/46961354831)
+passed its quality and backend jobs and failed the browser jobs at 1024px with
+enlarged text. The reflow and notification follow-up is recorded in
+[project context](PROJECT_CONTEXT.md#current-development-phase). Publication
+requires green results for both workflows on the exact candidate commit.
 
 ## Verification and exact-commit status
 
