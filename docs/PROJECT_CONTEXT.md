@@ -28,6 +28,11 @@ engines, two languages, three repetitions), and seven Chromium PWA account
 and worker cases pass with synthetic data. All these targeted runs use zero
 retries.
 
+The Ubuntu browser run passed 105 targeted cases across the same three engines.
+Two pre-push runs timed out in the 5,000-appointment component test. It now counts
+rendered result rows directly and scopes filter lookups to the search form. The
+record count, pagination assertions and five-second timeout are retained.
+
 **Orbit-Public publication remediation (2026-12-02).** DEC-049 updates the
 dependency lockfile, both Compose images, and the security CI pins. The npm full
 and production audits report zero advisories. A fresh Grype database confirms

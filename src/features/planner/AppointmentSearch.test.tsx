@@ -1,4 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -90,25 +96,21 @@ it('limits 5000 matches to 50 rendered rows, expands by 50 and resets on a filte
     })),
   );
   render(mount());
-  await userEvent.type(screen.getByRole('searchbox'), 'caffe');
+  const search = within(screen.getByRole('search'));
+  fireEvent.change(search.getByRole('searchbox'), {
+    target: { value: 'caffe' },
+  });
   expect(
     await screen.findByText('5000 matching appointments'),
   ).toBeInTheDocument();
-  expect(screen.getAllByRole('link', { name: /Synthetic Caffè/ })).toHaveLength(
-    50,
-  );
-  await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
-  expect(screen.getAllByRole('link', { name: /Synthetic Caffè/ })).toHaveLength(
-    100,
-  );
-  await userEvent.click(screen.getByRole('button', { name: 'Past' }));
-  expect(
-    screen.queryAllByRole('link', { name: /Synthetic Caffè/ }),
-  ).toHaveLength(0);
-  await userEvent.click(screen.getByRole('button', { name: 'All' }));
-  expect(screen.getAllByRole('link', { name: /Synthetic Caffè/ })).toHaveLength(
-    50,
-  );
+  const results = screen.getByRole('list');
+  expect(results.children).toHaveLength(50);
+  await userEvent.click(screen.getByText('Show more', { selector: 'button' }));
+  expect(results.children).toHaveLength(100);
+  await userEvent.click(search.getByRole('button', { name: 'Past' }));
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  await userEvent.click(search.getByRole('button', { name: 'All' }));
+  expect(screen.getByRole('list').children).toHaveLength(50);
 });
 it('ignores an old read after the active workspace is replaced', async () => {
   let resolveOld: (events: (typeof event)[]) => void = () => {};
