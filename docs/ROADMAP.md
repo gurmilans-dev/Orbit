@@ -2,8 +2,9 @@
 
 ## Owner request — Orbit-Public publication remediation (2026-12-02)
 
-**Status:** Local npm and container blockers resolved. Exact-commit hosted checks
-and owner authorization for publication are pending.
+**Status:** Local npm and container blockers resolved. The hosted checks passed on
+`c142147`. Later candidates require their own hosted checks. The visibility change
+awaits owner authorization.
 
 DEC-049 updates the dependency and service-image pins from DEC-044, with the same
 security thresholds and narrow Oracle exceptions. [Publication](PUBLICATION.md)

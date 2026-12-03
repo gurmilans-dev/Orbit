@@ -93,6 +93,6 @@ the scan never follows them outside the checkout.
 These checks detect common mistakes, not every possible secret or regression.
 Do not add blanket suppressions to make a failed check pass: correct the source
 or narrow a mistaken rule and add a regression case. Review required notices
-before removing comments or credits. The distribution contains bundled dependency
-licenses and unchanged font/Workbox notices under `dist/licenses/`; no license
-for Orbit itself has been selected.
+before removing comments or credits. Orbit's source is covered by the
+[MIT License](LICENSE). Keep the bundled notices under `dist/licenses/` when
+distributing the app. [Third-party notices](THIRD_PARTY_NOTICES.md)

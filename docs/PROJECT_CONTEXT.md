@@ -9,6 +9,19 @@ scores, streaks or productivity pressure.
 
 ## Current development phase
 
+**Source publication recheck (2026-12-03).** The README now covers local setup,
+optional sync, backups, and development. Its Month screenshot comes from the
+running production preview using a fresh browser context with example records.
+The clean Git clone passes frozen strict-peer installation and a Chromium guest
+smoke test from `pnpm dev`, including Month and the calendar import control.
+
+The recheck covered the six commits leading to the verified `c142147` baseline,
+ten retained GitHub Actions logs, and the six retained browser diagnostic sets.
+Redacted secret scans reported no matches. The browser trace archives contain
+119 captured requests, all to loopback. npm production and development audits
+report zero advisories. This change updates documentation and the screenshot.
+Use Actions to verify both workflows on the exact publication candidate.
+
 **Hosted browser follow-up (2026-12-02).** For commit `43c7648`, the GitHub
 quality and backend jobs and the separate security workflow passed. Chromium,
 Firefox and WebKit failed the Month reflow check at 1024px and 200% text before

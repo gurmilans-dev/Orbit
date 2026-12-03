@@ -6,6 +6,18 @@ The private candidate starts from a new repository with one initial source commi
 It does not import the development repository's Git history, environments, runtime
 data, personal backups, generated builds or ignored test artifacts.
 
+## Hosted baseline — 2026-12-02
+
+Commit `c142147` passed both hosted workflows after the Planner reflow and
+notification fixes. The browser matrix ran 171 E2E cases per engine, 40 passing
+PWA cases with two expected simulated-push skips, and six production browser
+cases. Backend, unit, source and container checks passed on the same commit.
+[Quality checks](https://github.com/gurmilans-dev/Orbit/actions/runs/46972907388) ·
+[Source and container security](https://github.com/gurmilans-dev/Orbit/actions/runs/46972907347)
+
+Use the Actions dashboard for later commits. The verification notes below document
+earlier snapshots.
+
 ## Scope and rights
 
 - Orbit-owned work uses [MIT](../LICENSE), chosen through the owner's delegated
@@ -40,12 +52,10 @@ high/critical/unknown matches, stale databases and expired exceptions. Actions a
 tools remain pinned. Scanner archives are checksum-verified. Dependabot tracks
 advisories, with routine version PRs paused for the initial publication.
 
-The [security workflow on `43c7648`](https://github.com/gurmilans-dev/Orbit/actions/runs/46961354666)
-passed. The [quality workflow](https://github.com/gurmilans-dev/Orbit/actions/runs/46961354831)
-passed its quality and backend jobs and failed the browser jobs at 1024px with
-enlarged text. The reflow and notification follow-up is recorded in
-[project context](PROJECT_CONTEXT.md#current-development-phase). Publication
-requires green results for both workflows on the exact candidate commit.
+On the earlier commit `43c7648`, security, quality and backend checks passed, and
+the browser jobs failed at 1024px with enlarged text. The reflow and notification
+follow-up is recorded in [project context](PROJECT_CONTEXT.md#current-development-phase).
+Publication requires green results for both workflows on the exact candidate commit.
 
 ## Verification and exact-commit status
 
@@ -122,7 +132,9 @@ The final exact-commit Actions run must still pass independently.
 The repository intentionally remains private during validation. To publish after
 all exact-commit checks pass:
 
-1. Review the source tree, MIT license, upstream notices and clean commit metadata.
+1. Review the source tree, MIT license, upstream notices and commit metadata.
+   Review Actions history, logs and retained diagnostics because the visibility
+   change exposes the workflow history and logs. [GitHub visibility guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)
 2. Change repository visibility deliberately to public.
 3. Enable GitHub private vulnerability reporting, verify **Security → Advisories →
    Report a vulnerability**, and ensure the owner's GitHub security notifications are

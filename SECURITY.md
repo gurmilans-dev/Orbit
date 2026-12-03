@@ -6,20 +6,13 @@ verification and release boundaries are in [publication](docs/PUBLICATION.md).
 
 ## Reporting a vulnerability
 
-Do not include credentials, personal backups, account data or working exploit
-details in a public issue or pull request. Use synthetic records and a minimal
-reproduction. Include the affected commit, environment, impact and relevant steps.
+Open **Security → Advisories → Report a vulnerability** in the Orbit repository.
+If the form is unavailable, contact the repository owner privately.
+[Orbit security advisories](https://github.com/gurmilans-dev/Orbit/security/advisories)
 
-The canonical repository is [gurmilans-dev/Orbit](https://github.com/gurmilans-dev/Orbit).
-While this candidate is private, coordinate privately with its owner; never post
-sensitive details in an issue. GitHub's private vulnerability reporting endpoint is
-unavailable for this private repository (HTTP 404). When changing visibility, the
-owner must enable private vulnerability reporting and verify the button before
-announcing the repository. Then use **Security → Advisories → Report a vulnerability**.
-No personal email address is published and no unverified reporting inbox is claimed.
-
-GitHub documents [how to enable private reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository).
-No response-time or remediation SLA is promised.
+Include the affected commit, environment, impact, and steps to reproduce it with
+example data. Keep credentials, backups, account data, and reproduction details
+in the private report.
 
 ## Operating boundaries
 
