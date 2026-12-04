@@ -11,64 +11,70 @@ const databases: Dexie[] = [];
 afterEach(async () => {
   for (const db of databases.splice(0)) await db.delete();
 });
-it('preserves v7 account records, sync cursor and queued operations without rewriting during v8 upgrade', async () => {
-  const name = `orbit-phase8-${crypto.randomUUID()}`;
-  const current = new OrbitDatabase(name, crypto.randomUUID());
-  databases.push(current);
-  await current.open();
-  // Derive the released v7 stores, then create an independent native v7 fixture.
-  const stores = Object.fromEntries(
-    current.tables.map((table) => [
-      table.name,
-      [
-        table.schema.primKey.src,
-        ...table.schema.indexes.map((index) => index.src),
-      ].join(','),
-    ]),
-  );
-  await current.delete();
-  const legacy = new Dexie(name);
-  legacy.version(7).stores(stores);
-  await legacy.open();
-  const event = {
-    id: crypto.randomUUID(),
-    title: 'Synthetic legacy appointment',
-    startsAt: '2026-10-25T00:30:00.123Z',
-    endsAt: '2026-10-25T02:30:00.456Z',
-    timeZone: 'Europe/Rome',
-    createdAt: '2026-10-19T09:00:00.000Z',
-    updatedAt: '2026-10-19T09:00:00.000Z',
-  };
-  const queued = {
-    sequence: 9,
-    group: {
-      operationId: crypto.randomUUID(),
-      mutations: [
-        {
-          collection: 'calendarEvents',
-          key: event.id,
-          baseRevision: '0',
-          before: null,
-          after: event,
-        },
-      ],
-    },
-  };
-  await legacy.table('calendarEvents').put(event);
-  await legacy.table('syncOutbox').put(queued);
-  await legacy.table('syncMeta').put({ key: 'cursor', value: '51' });
-  legacy.close();
-  await current.open();
-  expect(current.verno).toBe(8);
-  expect(await current.calendarEvents.get(event.id)).toEqual(event);
-  expect(await current.syncOutbox.toArray()).toEqual([queued]);
-  expect((await current.syncMeta.get('cursor'))?.value).toBe('51');
-});
-it('exports extras in portable format 7 and imports format 6 without accepting hidden new fields in it', async () => {
+it.each([7, 8])(
+  'preserves v%i account records, cursor and pending operations during the v9 upgrade',
+  async (version) => {
+    const name = `orbit-phase8-${crypto.randomUUID()}`;
+    const current = new OrbitDatabase(name, crypto.randomUUID());
+    databases.push(current);
+    await current.open();
+    // Derive the released v7 stores, then create an independent native v7 fixture.
+    const stores = Object.fromEntries(
+      current.tables.map((table) => [
+        table.name,
+        [
+          table.schema.primKey.src,
+          ...table.schema.indexes.map((index) => index.src),
+        ].join(','),
+      ]),
+    );
+    await current.delete();
+    const legacy = new Dexie(name);
+    legacy.version(version).stores(stores);
+    await legacy.open();
+    const event = {
+      id: crypto.randomUUID(),
+      title: 'Synthetic legacy appointment',
+      startsAt: '2026-10-25T00:30:00.123Z',
+      endsAt: '2026-10-25T02:30:00.456Z',
+      timeZone: 'Europe/Rome',
+      createdAt: '2026-10-19T09:00:00.000Z',
+      updatedAt: '2026-10-19T09:00:00.000Z',
+    };
+    const queued = {
+      sequence: 9,
+      group: {
+        operationId: crypto.randomUUID(),
+        mutations: [
+          {
+            collection: 'calendarEvents',
+            key: event.id,
+            baseRevision: '0',
+            before: null,
+            after: event,
+          },
+        ],
+      },
+    };
+    const request = JSON.stringify(queued.group);
+    Object.assign(queued, { request });
+    await legacy.table('calendarEvents').put(event);
+    await legacy.table('syncOutbox').put(queued);
+    await legacy.table('syncMeta').put({ key: 'cursor', value: '51' });
+    legacy.close();
+    await current.open();
+    expect(current.verno).toBe(9);
+    expect(await current.calendarEvents.get(event.id)).toEqual(event);
+    expect(await current.syncOutbox.toArray()).toEqual([queued]);
+    expect((await current.syncMeta.get('cursor'))?.value).toBe('51');
+  },
+);
+it('exports locations in portable format 8 and imports older data without accepting hidden new fields in it', async () => {
   const db = new OrbitDatabase(`orbit-phase8-backup-${crypto.randomUUID()}`);
   databases.push(db);
   const event = await createCalendarEvent(db, {
     title: 'Synthetic portable meeting',
+    location: 'Synthetic hall',
     startsAt: '2026-10-25T00:30:00.000Z',
     endsAt: '2026-10-25T01:30:00.000Z',
     timeZone: 'Europe/Rome',
@@ -84,8 +90,8 @@ it('exports extras in portable format 7 and imports format 6 without accepting h
     reminders: [{ id: crypto.randomUUID(), minutesBefore: 15 }],
   });
   const backup = parseBackupText(await exportBackup(db));
-  expect(backup.formatVersion).toBe(7);
-  expect(backup.schemaVersion).toBe(8);
+  expect(backup.formatVersion).toBe(8);
+  expect(backup.schemaVersion).toBe(9);
   await restoreBackup(db, backup);
   expect(await db.calendarEvents.get(event.id)).toEqual(event);
   await expect(
@@ -93,6 +99,17 @@ it('exports extras in portable format 7 and imports format 6 without accepting h
   ).rejects.toThrow();
   expect(await db.calendarEvents.get(event.id)).toEqual(event);
   const legacy = { ...event };
+  delete legacy.location;
+  await expect(
+    restoreBackup(db, { ...backup, formatVersion: 7, schemaVersion: 8 }),
+  ).rejects.toThrow();
+  await restoreBackup(db, {
+    ...backup,
+    formatVersion: 7,
+    schemaVersion: 8,
+    data: { ...backup.data, calendarEvents: [legacy] },
+  });
+  expect(await db.calendarEvents.get(event.id)).toEqual(legacy);
   delete legacy.meetingUrl;
   delete legacy.links;
   delete legacy.contacts;

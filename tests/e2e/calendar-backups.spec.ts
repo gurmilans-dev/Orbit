@@ -83,8 +83,8 @@ test('eight-store backup roundtrip, failed replacement rollback and both older b
   await expect(review).not.toBeVisible();
   await page.reload();
   const original = await downloadBackup(page);
-  expect(original.formatVersion).toBe(7);
-  expect(original.schemaVersion).toBe(8);
+  expect(original.formatVersion).toBe(8);
+  expect(original.schemaVersion).toBe(9);
   expect(original.data).toEqual(complete.data);
   for (const records of Object.entries(original.data)
     .filter(

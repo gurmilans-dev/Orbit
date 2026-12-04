@@ -32,6 +32,12 @@ test('a cold offline PWA imports a reviewed ICS file and preserves the appointme
       .getByRole('link', { name: 'Synthetic Teams interview', exact: true })
       .first(),
   ).toBeVisible();
+  await cold
+    .getByRole('link', { name: 'Synthetic Teams interview', exact: true })
+    .first()
+    .click();
+  await expect(cold.getByRole('dialog')).toContainText('Synthetic Hall 17');
+  await cold.getByRole('button', { name: 'Close', exact: true }).click();
   await cold.reload();
   const repeated = await openIcsImport(cold);
   await expect(repeated).toContainText(

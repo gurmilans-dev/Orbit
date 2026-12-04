@@ -336,8 +336,8 @@ describe('independent goals and optional project direction', () => {
     await setGoalStatus(database, goal.id, 'completed');
     await setProjectStatus(database, project.id, 'archived');
     const backup = parseBackupText(await exportBackup(database));
-    expect(backup.formatVersion).toBe(7);
-    expect(backup.schemaVersion).toBe(8);
+    expect(backup.formatVersion).toBe(8);
+    expect(backup.schemaVersion).toBe(9);
     await deleteGoal(database, goal.id);
     await deleteProject(database, project.id);
     await restoreBackup(database, backup);

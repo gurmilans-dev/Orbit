@@ -21,7 +21,7 @@ export function indexAppointments(
   return events.map((event) => ({
     event,
     text: normalizeAppointmentSearch(
-      `${event.title} ${event.description ?? ''}`,
+      `${event.title} ${event.description ?? ''} ${event.location ?? ''}`,
     ),
     start: Date.parse(event.startsAt),
     end: Date.parse(event.endsAt),

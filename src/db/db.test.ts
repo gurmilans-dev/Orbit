@@ -23,7 +23,7 @@ afterEach(async () => {
 describe('local data foundation', () => {
   it('opens the eleven current stores without seed records', async () => {
     await database.open();
-    expect(database.verno).toBe(8);
+    expect(database.verno).toBe(9);
     expect(database.tables.map((table) => table.name).sort()).toEqual([
       'calendarEvents',
       'dailyPlans',
@@ -173,7 +173,7 @@ describe('local data foundation', () => {
       }
       legacy.close();
       await database.open();
-      expect(database.verno).toBe(8);
+      expect(database.verno).toBe(9);
       expect(await database.goals.get(goalId)).toEqual(goal);
       expect(await database.projects.get(projectId)).toEqual(project);
       expect(await database.tasks.get(task.id)).toEqual(task);
@@ -257,7 +257,7 @@ describe('local data foundation', () => {
       habitCompletions: 'id, habitId, &[habitId+date]',
     });
     future.version(4).stores({ calendarEvents: 'id, endsAt' });
-    future.version(9).stores({
+    future.version(10).stores({
       tasks:
         'id, projectId, scheduledDate, dueDate, priority, status, updatedAt',
     });

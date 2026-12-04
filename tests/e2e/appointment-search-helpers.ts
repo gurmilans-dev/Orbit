@@ -16,6 +16,7 @@ export async function seedSearchAppointments(page: Page, count: number) {
           store.add({
             id: crypto.randomUUID(),
             title: `Synthetic search sample ${index}`,
+            location: 'Synthetic Mus\u00e9e',
             description: 'Riunione caffè with synthetic notes',
             startsAt: '2028-02-29T08:00:00.000Z',
             endsAt: '2028-02-29T09:00:00.000Z',

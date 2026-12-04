@@ -12,7 +12,7 @@ import {
   setTaskCompleted,
 } from '../../src/db/repositories/tasks';
 import { SyncEngine } from '../../src/sync/engine';
-import { emptySnapshot } from '../../shared/contracts';
+import { emptySnapshot, pushResultSchema } from '../../shared/contracts';
 import { ApiError } from '../../src/sync/api';
 import { createGoal, setGoalStatus } from '../../src/db/repositories/goals';
 import { createProject } from '../../src/db/repositories/projects';
@@ -66,7 +66,7 @@ async function pair() {
 void test('reviewed ICS imports synchronize their complete appointment fields without enabling reminders or overwriting later edits', async () => {
   const { a, b, first, other } = await pair();
   const parsed = await parseIcs(
-    'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:synthetic-synced-ics@example.test\r\nSUMMARY:Synthetic imported meeting\r\nDTSTART:20261202T090000Z\r\nDTEND:20261202T100000Z\r\nDESCRIPTION:Join https://meet.google.com/abc-defg-hij\r\nORGANIZER:mailto:organizer@example.test\r\nEND:VEVENT\r\nEND:VCALENDAR',
+    'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:synthetic-synced-ics@example.test\r\nSUMMARY:Synthetic imported meeting\r\nDTSTART:20261202T090000Z\r\nDTEND:20261202T100000Z\r\nLOCATION:Synthetic hall\r\nDESCRIPTION:Join https://meet.google.com/abc-defg-hij\r\nORGANIZER:mailto:organizer@example.test\r\nEND:VEVENT\r\nEND:VCALENDAR',
     'Europe/Rome',
   );
   const entries = parsed.flatMap((item) =>
@@ -87,6 +87,7 @@ void test('reviewed ICS imports synchronize their complete appointment fields wi
     await a.calendarEvents.toArray(),
   );
   const imported = (await b.calendarEvents.toArray())[0]!;
+  assert.equal(imported.location, 'Synthetic hall');
   assert.equal(imported.meetingUrl, 'https://meet.google.com/abc-defg-hij');
   assert.equal(imported.contacts?.[0]?.email, 'organizer@example.test');
   assert.deepEqual(imported.reminders, []);
@@ -107,6 +108,130 @@ void test('reviewed ICS imports synchronize their complete appointment fields wi
   assert.equal(await a.syncOutbox.count(), 0);
 });
 
+void test('location edits resolve explicitly; legacy restores and resolutions cannot erase an unseen place', async () => {
+  const { a, b, first, other, device, account } = await pair();
+  const event = await createCalendarEvent(a, {
+    title: 'Synthetic venue conflict',
+    location: 'Hall A',
+    timeZone: 'UTC',
+    startsAt: '2026-12-02T09:00:00.000Z',
+    endsAt: '2026-12-02T10:00:00.000Z',
+  });
+  await first.sync();
+  await other.sync();
+  await updateCalendarEvent(a, event.id, { location: 'Hall B' });
+  await updateCalendarEvent(b, event.id, { location: 'Hall C' });
+  await first.sync();
+  await other.sync();
+  const conflict = (await b.syncConflicts.toArray())[0]!;
+  assert.equal(conflict.current[0]?.value?.location, 'Hall B');
+  assert.equal(conflict.group.mutations[0]?.after?.location, 'Hall C');
+  const legacy = (path: string, body: unknown) =>
+    f.app.inject({
+      method: 'POST',
+      url: '/api/v1/sync/' + path,
+      headers: {
+        origin: device.origin,
+        cookie: device.cookie,
+        'x-orbit-csrf': device.csrf,
+        'content-type': 'application/json',
+      },
+      payload: JSON.stringify(body),
+    });
+  const base = {
+    accountId: account.id,
+    operationId: randomUUID(),
+    timeZone: 'UTC',
+  };
+  assert.equal(
+    (
+      await legacy('resolve', {
+        ...base,
+        conflictId: conflict.id,
+        choice: 'device',
+        expected: conflict.current,
+      })
+    ).statusCode,
+    426,
+  );
+  assert.equal(
+    (
+      await legacy('replace', {
+        ...base,
+        data: emptySnapshot(),
+        expectedCursor: (await a.syncMeta.get('cursor'))!.value,
+      })
+    ).statusCode,
+    426,
+  );
+  const oldChoice = await device.request('sync/resolve', {
+    ...base,
+    conflictId: conflict.id,
+    choice: 'device',
+    expected: conflict.current,
+  });
+  assert.equal(pushResultSchema.parse(oldChoice).status, 'conflict');
+  await other.resolve(conflict, 'device');
+  await first.sync();
+  assert.equal((await a.calendarEvents.get(event.id))?.location, 'Hall C');
+  await updateCalendarEvent(a, event.id, { location: undefined });
+  await first.sync();
+  await other.sync();
+  assert.equal((await b.calendarEvents.get(event.id))?.location, undefined);
+});
+void test('a lost legacy acknowledgement replays the original request once after upgrade and returns the full location', async () => {
+  const { a, first, device, account } = await pair();
+  const event = await createCalendarEvent(a, {
+    title: 'Synthetic legacy retry',
+    location: 'Hall R',
+    timeZone: 'UTC',
+    startsAt: '2026-12-03T13:00:00.000Z',
+    endsAt: '2026-12-03T14:00:00.000Z',
+  });
+  await first.sync();
+  const published = await a.syncVersions.get('calendarEvents/' + event.id);
+  assert.ok(published?.value);
+  const oldValue = { ...published.value };
+  delete oldValue.location;
+  const bytes = JSON.stringify({
+    accountId: account.id,
+    timeZone: 'UTC',
+    group: {
+      operationId: randomUUID(),
+      mutations: [
+        {
+          collection: 'calendarEvents',
+          key: event.id,
+          baseRevision: published.revision,
+          before: oldValue,
+          after: { ...oldValue, title: 'Synthetic renamed retry' },
+        },
+      ],
+    },
+  });
+  const old = await f.app.inject({
+    method: 'POST',
+    url: '/api/v1/sync/push',
+    headers: {
+      origin: device.origin,
+      cookie: device.cookie,
+      'x-orbit-csrf': device.csrf,
+      'content-type': 'application/json',
+    },
+    payload: bytes,
+  });
+  assert.equal(old.statusCode, 200);
+  const projected = pushResultSchema.parse(old.json());
+  assert.equal(projected.status, 'applied');
+  assert.equal(projected.change.records[0]?.value?.location, undefined);
+  const replay = pushResultSchema.parse(await device.raw('sync/push', bytes));
+  assert.equal(replay.status, 'applied');
+  assert.equal(replay.change.cursor, projected.change.cursor);
+  assert.equal(replay.change.records[0]?.value?.location, 'Hall R');
+  await first.sync();
+  assert.equal((await a.syncMeta.get('cursor'))?.value, replay.change.cursor);
+  assert.equal((await a.calendarEvents.get(event.id))?.location, 'Hall R');
+});
 void test('account restore refuses a cloud revision changed after the user reviewed the destructive confirmation', async () => {
   const { a, b, first, other } = await pair();
   await createTask(a, { title: 'Synthetic data reviewed before restore' });

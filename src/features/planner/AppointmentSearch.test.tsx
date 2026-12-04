@@ -66,7 +66,7 @@ it('reads only for a nonempty search, reuses the collection while typing, and cl
     screen.queryByRole('link', { name: event.title }),
   ).not.toBeInTheDocument();
   expect(
-    screen.getByText('Search in appointment titles or notes.'),
+    screen.getByText('Search in appointment titles, notes or locations.'),
   ).toBeInTheDocument();
 });
 it('keeps read errors distinct from no matches and retries without losing the query', async () => {

@@ -12,13 +12,14 @@ import {
 } from '../../lib/event-time';
 import { useMessages } from '../../i18n/language-context';
 import { useAccount } from '../account/account-context';
-import { contactMailto } from '../../../shared/appointments';
+import { contactMailto, isMapDestination } from '../../../shared/appointments';
 import { Dialog } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { commonMessages } from '../../i18n/common';
 import { calendarMessages } from './calendar-messages';
 import { appointmentMessages } from './appointment-messages';
+import { directionsUrl, readMapsProvider } from './map-directions';
 import { EventEditor } from './EventEditor';
 import { ReminderSyncState } from './ReminderSyncState';
 import {
@@ -26,6 +27,9 @@ import {
   Clock3,
   FileText,
   Mail,
+  Copy,
+  MapPin,
+  Navigation,
   Pencil,
   Trash2,
   Users,
@@ -66,6 +70,10 @@ function AppointmentDetail({
   const common = useMessages(commonMessages);
   const calendar = useMessages(calendarMessages);
   const zone = useViewingTimeZone();
+  const [copyFeedback, setCopyFeedback] = useState<{
+    address: string;
+    message: 'copied' | 'copyFailed';
+  }>();
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState<{
     event: CalendarEvent;
@@ -78,6 +86,14 @@ function AppointmentDetail({
       return record ? calendarEventSchema.parse(record) : undefined;
     }, [db, id, account?.id, expectedAccount]),
   );
+  async function copyAddress(address: string) {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopyFeedback({ address, message: 'copied' });
+    } catch {
+      setCopyFeedback({ address, message: 'copyFailed' });
+    }
+  }
   if (editing)
     return (
       <EventEditor
@@ -89,6 +105,7 @@ function AppointmentDetail({
       />
     );
   const event = query.status === 'ready' ? query.data : undefined;
+  const location = event?.location;
   return (
     <>
       <Dialog title={t.details} onClose={onClose}>
@@ -110,6 +127,41 @@ function AppointmentDetail({
               {eventTimeLabel(event.startsAt, event.endsAt, zone)}
             </p>
             <p className="field-help">{zone}</p>
+            {location && (
+              <section className="appointment-location">
+                <h4>
+                  <MapPin size={16} aria-hidden="true" />
+                  {t.location}
+                </h4>
+                <p dir="auto">{location}</p>
+                <div className="inline-actions">
+                  {isMapDestination(location) && (
+                    <Button
+                      icon={Navigation}
+                      onClick={() =>
+                        window.open(
+                          directionsUrl(location, readMapsProvider()),
+                          '_blank',
+                          'noopener,noreferrer',
+                        )
+                      }
+                    >
+                      {t.directions}
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    icon={Copy}
+                    onClick={() => void copyAddress(location)}
+                  >
+                    {t.copyAddress}
+                  </Button>
+                </div>
+                {copyFeedback?.address === location && (
+                  <p role="status">{t[copyFeedback.message]}</p>
+                )}
+              </section>
+            )}
             {event.description && (
               <p className="appointment-notes">{event.description}</p>
             )}

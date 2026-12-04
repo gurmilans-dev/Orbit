@@ -1,6 +1,13 @@
 import { defineMessages } from '../../i18n/active';
 export const appointmentMessages = defineMessages(
   {
+    location: 'Location or address',
+    directions: 'Directions',
+    copyAddress: 'Copy address',
+    copied: 'Address copied.',
+    copyFailed: 'Select the address to copy it manually.',
+    mapsPreference: 'Maps on this device',
+    mapsTemporary: 'Choice saved for this session only.',
     resources: 'Meeting and links',
     meeting: 'Meeting link',
     links: 'Resources',
@@ -55,6 +62,13 @@ export const appointmentMessages = defineMessages(
     retry: 'Try again',
   },
   {
+    location: 'Luogo o indirizzo',
+    directions: 'Indicazioni',
+    copyAddress: 'Copia indirizzo',
+    copied: 'Indirizzo copiato.',
+    copyFailed: 'Seleziona l’indirizzo per copiarlo manualmente.',
+    mapsPreference: 'Mappe su questo dispositivo',
+    mapsTemporary: 'Scelta salvata solo per questa sessione.',
     resources: 'Riunione e link',
     meeting: 'Link riunione',
     links: 'Risorse',

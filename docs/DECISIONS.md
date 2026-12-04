@@ -57,6 +57,7 @@ directions. Do not recycle IDs or log routine implementation details.
 | [DEC-044](#dec-044--clean-source-publication-candidate)                         | Clean source publication candidate                 | Accepted              |
 | [DEC-048](#dec-048--reviewed-local-icalendar-import)                            | Reviewed local iCalendar import                    | Accepted              |
 | [DEC-049](#dec-049--publication-dependency-remediation)                         | Publication dependency remediation                 | Accepted              |
+| [DEC-050](#dec-050--appointment-places-and-directions)                          | Appointment places and directions                  | Accepted              |
 
 ## DEC-001 — Local-first storage
 
@@ -1786,3 +1787,20 @@ Workbox ships a patched dependency.
 
 This updates DEC-044's versions and leaves publication contingent on the exact
 commit passing hosted checks. Local validation covers disposable services.
+
+## DEC-050 — Appointment places and directions
+
+Accepted 2026-12-03. Calendar events may have one physical place of up to 160
+Unicode code points. Text is normalized to NFC and whitespace is collapsed.
+Directions send the destination to a fixed HTTPS map service on explicit request.
+Google Maps is the default. Apple Maps can be selected per device.
+
+IndexedDB v9 protects the workspace from older writers. Backup format 8 carries
+places and imports formats 1–7. The sync server keeps revisioned JSON records
+and serves two protocol versions. Legacy reads omit location. A matching legacy
+edit inherits the stored location inside the account transaction. A v2 edit with
+a location in its before-image can clear the field. Old whole-workspace restores
+and conflict choices involving hidden places require an updated client. Operation
+identity is computed before enriching a legacy request. On upgrade, the client
+refreshes its server snapshot, replays its cursor and keeps its pending operations.
+See [sync operations](PHASE7.md) and [calendar import](ICS_IMPORT.md).

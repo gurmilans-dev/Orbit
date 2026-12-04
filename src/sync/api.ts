@@ -1,4 +1,4 @@
-import { sessionSchema } from '../../shared/contracts';
+import { apiPath, sessionSchema } from '../../shared/contracts';
 export class ApiError extends Error {
   constructor(
     public code: string,
@@ -28,7 +28,7 @@ export class ApiClient {
     );
     let response: Response;
     try {
-      response = await fetch(`/api/v1/${path}`, {
+      response = await fetch(apiPath(path), {
         credentials: 'same-origin',
         cache: 'no-store',
         ...(signals.length ? { signal: AbortSignal.any(signals) } : {}),
@@ -48,14 +48,21 @@ export class ApiClient {
         throw new ApiError('request_timeout', 0);
       throw error;
     }
-    const result: unknown = await response.json();
-    if (!response.ok)
-      throw new ApiError(
-        typeof result === 'object' && result && 'code' in result
-          ? String(result.code)
-          : 'server_unavailable',
-        response.status,
-      );
+    const result: unknown = await response.json().catch(() => undefined);
+    const code =
+      typeof result === 'object' && result && 'code' in result
+        ? String(result.code)
+        : 'server_unavailable';
+    if (
+      path.startsWith('sync/') &&
+      (response.status === 426 ||
+        (response.status === 404 &&
+          (code === 'not_found' || code === 'server_unavailable')))
+    )
+      throw new ApiError('sync_update_required', response.status);
+    if (!response.ok) throw new ApiError(code, response.status);
+    if (result === undefined)
+      throw new ApiError('server_unavailable', response.status);
     return result;
   }
   async session() {

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Appointment places and directions
+
+Implemented and verified locally on 2026-12-04. The feature branch adds an optional location to appointments, local search and
+reviewed calendar imports. DEC-050 covers device preferences and the v1/v2
+transition. [Project context](PROJECT_CONTEXT.md) records verification and merge gates.
+
 ## Owner request — Orbit-Public publication remediation (2026-12-02)
 
 **Status:** Local npm and container blockers resolved. The hosted checks passed on

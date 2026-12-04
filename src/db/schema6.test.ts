@@ -54,7 +54,7 @@ it('upgrades an actual v5 database additively and rolls back failed v6 store cre
   expect(legacy.tables.some((t) => t.name.startsWith('sync'))).toBe(false);
   legacy.close();
   await current.open();
-  expect(current.verno).toBe(8);
+  expect(current.verno).toBe(9);
   expect(await current.tasks.get(task.id)).toEqual(task);
   expect(await current.syncOutbox.count()).toBe(0);
   current.close();

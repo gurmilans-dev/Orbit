@@ -1,3 +1,4 @@
+import { normalizeLocation } from '../../../shared/appointments';
 import type {
   EventContact,
   EventLink,
@@ -19,6 +20,7 @@ export interface EventFormValues {
   contacts: EventContact[];
   reminders: EventReminder[];
   title: string;
+  location: string;
   description: string;
   startDate: string;
   startTime: string;
@@ -121,6 +123,7 @@ export function eventFormValues(
     links: initial?.links ?? [],
     contacts: initial?.contacts ?? [],
     reminders: initial?.reminders ?? [],
+    location: initial?.location ?? '',
     description: initial?.description ?? '',
     startDate: start.date,
     startTime: start.time,
@@ -159,6 +162,7 @@ export function parseEventForm(
     links: values.links,
     contacts: values.contacts,
     reminders: values.reminders,
+    location: normalizeLocation(values.location) || undefined,
     description: values.description || undefined,
     startsAt: startChanged
       ? resolveLocalTime(
@@ -188,6 +192,9 @@ export function parseEventForm(
       ? { reminders: draft.reminders }
       : {}),
     ...(values.title !== seed.title ? { title: draft.title } : {}),
+    ...(normalizeLocation(values.location) !== seed.location
+      ? { location: draft.location }
+      : {}),
     ...(values.description !== seed.description
       ? { description: draft.description }
       : {}),

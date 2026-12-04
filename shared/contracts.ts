@@ -3,6 +3,13 @@ import * as domain from './domain';
 import { isIanaTimeZone, isCalendarDate } from './calendar';
 import { same } from './equality';
 
+export const syncProtocol = 2 as const;
+export function apiPath(path: string): string {
+  return path.startsWith('sync/')
+    ? '/api/v1/sync/v2/' + path.slice(5)
+    : '/api/v1/' + path;
+}
+
 export const collections = [
   'goals',
   'projects',
@@ -151,13 +158,13 @@ export const changeGroupSchema = z.strictObject({
 });
 export type ChangeGroup = z.infer<typeof changeGroupSchema>;
 export const bootstrapSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(syncProtocol),
   accountId: z.uuid(),
   cursor: revisionSchema,
   records: z.array(versionedRecordSchema),
 });
 export const changesSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(syncProtocol),
   accountId: z.uuid(),
   cursor: revisionSchema,
   groups: z.array(changeGroupSchema),
@@ -184,6 +191,7 @@ export const resolveSchema = z.strictObject({
   conflictId: z.uuid(),
   operationId: z.uuid(),
   choice: z.enum(['device', 'synced']),
+  reviewedProtocol: z.literal(syncProtocol).optional(),
   expected: z.array(versionedRecordSchema).max(100000),
 });
 export const replaceSchema = z.strictObject({

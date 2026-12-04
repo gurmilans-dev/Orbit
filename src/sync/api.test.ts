@@ -74,3 +74,21 @@ it('synchronization is not given the short authentication deadline', async () =>
   });
   expect(timeout).not.toHaveBeenCalled();
 });
+
+it('recognizes an older sync endpoint without masking account errors', async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(new Response('Not found', { status: 404 }))
+    .mockResolvedValueOnce(
+      Response.json({ code: 'account_not_found' }, { status: 404 }),
+    );
+  vi.stubGlobal('fetch', fetch);
+  const api = new ApiClient();
+  await expect(api.request('sync/bootstrap')).rejects.toMatchObject({
+    code: 'sync_update_required',
+  });
+  expect(fetch.mock.calls[0]?.[0]).toBe('/api/v1/sync/v2/bootstrap');
+  await expect(api.request('sync/bootstrap')).rejects.toMatchObject({
+    code: 'account_not_found',
+  });
+});

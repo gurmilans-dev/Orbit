@@ -8,6 +8,7 @@ export const comparisonMessages = defineMessages(
     no: 'No',
     fields: {
       title: 'Title',
+      location: 'Location or address',
       description: 'Notes',
       content: 'Thought',
       status: 'Status',
@@ -76,6 +77,7 @@ export const comparisonMessages = defineMessages(
     no: 'No',
     fields: {
       title: 'Titolo',
+      location: 'Luogo o indirizzo',
       description: 'Note',
       content: 'Pensiero',
       status: 'Stato',

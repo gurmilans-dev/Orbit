@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie';
 import {
   bootstrapSchema,
+  syncProtocol,
   changesSchema,
   collections,
   conflictListSchema,
@@ -32,6 +33,7 @@ export type SyncState =
   | 'signIn'
   | 'conflicts'
   | 'verification'
+  | 'updateRequired'
   | 'limited'
   | 'error';
 const address = (r: { collection: string; key: string }) =>
@@ -124,7 +126,11 @@ export class SyncEngine {
             this.status('verification');
             return;
           }
-          if (!(await this.database.syncMeta.get('cursor'))) {
+          const existingCursor = await this.database.syncMeta.get('cursor');
+          if (
+            !existingCursor ||
+            !(await this.database.syncMeta.get('locationProtocol'))
+          ) {
             const initial = bootstrapSchema.parse(
               await this.api.request(
                 `sync/bootstrap?accountId=${this.account.id}`,
@@ -139,8 +145,13 @@ export class SyncEngine {
                 operationId: crypto.randomUUID(),
                 records: initial.records,
               },
-              true,
+              !existingCursor,
             );
+            // With a legacy cursor, replay missed groups (including conflict resolutions).
+            await this.database.syncMeta.put({
+              key: 'locationProtocol',
+              value: '2',
+            });
           }
           await this.pull();
           const blocked = new Set<string>();
@@ -232,6 +243,11 @@ export class SyncEngine {
             error.code === 'verification_required'
           )
             this.status('verification');
+          else if (
+            error instanceof ApiError &&
+            error.code === 'sync_update_required'
+          )
+            this.status('updateRequired');
           else if (error instanceof ApiError && limitCodes.has(error.code))
             this.status('limited');
           else this.status(navigator.onLine ? 'error' : 'offline');
@@ -384,7 +400,9 @@ export class SyncEngine {
     await this.sync();
     if (
       !navigator.onLine ||
-      ['signIn', 'offline', 'verification', 'error'].includes(this.state)
+      ['signIn', 'offline', 'verification', 'error', 'updateRequired'].includes(
+        this.state,
+      )
     )
       throw new Error('Synchronization is unavailable');
     const saved = await this.database.syncConflicts.get(conflict.id);
@@ -397,6 +415,7 @@ export class SyncEngine {
         operationId: crypto.randomUUID(),
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         expected: conflict.current,
+        reviewedProtocol: syncProtocol,
         choice,
       });
     await this.database.syncConflicts.put({ ...conflict, resolutionRequest });

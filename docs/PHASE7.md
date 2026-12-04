@@ -214,3 +214,30 @@ WebKit are required (`pnpm exec playwright install chromium firefox webkit`). No
 personal browser profile or dataset is used. Generated reports are ignored. These
 checks do not certify real smartphone installation, macOS/iOS Safari, manual screen
 readers, hosted CI, production email delivery or HTTPS deployment.
+
+## Upgrading devices that store appointment locations
+
+Upgrade the backend before serving the new frontend. The sync v2 endpoints live
+under /api/v1/sync/v2. A new client facing the previous server keeps its outbox
+and reports an update requirement. Released clients use the original sync routes
+and can rename a located event. The server checks its revision and preserves the
+unseen field. An old build cannot replace an account containing locations or
+resolve a conflict involving a location. Its existing UI may report a generic
+failure. Open the updated app to finish such operations. A pending conflict choice
+from the older app must be reviewed again if it involved a hidden location and
+was never committed.
+
+The v9 upgrade retains cached records, queued requests and their operation IDs.
+New code refreshes server versions once even if the device has an existing sync
+cursor. Previously open PWA windows keep their drafts until the normal worker
+update. A profile upgraded to v9 needs a compatible app to reopen it. Export a
+backup before changing an installation. The tested mixed-version setup uses one
+dual-protocol backend. Running the previous backend against a database that has
+already accepted v2 writes falls outside that verification.
+
+To exercise two built clients, build the released c40d374 checkout and the
+candidate separately. Set ORBIT_LEGACY_DIST to the released dist directory and
+run the following in the candidate with the local test database and mail service
+available. The test uses Chromium and loopback port 5187.
+
+    pnpm exec tsx --test tests/compat/location.test.ts

@@ -23,6 +23,10 @@ const IT: Record<string, string> = {
     'Non è stato possibile salvare il preferito. Riprova.',
   'Task favourites require backup format 6.':
     'I preferiti richiedono il formato di backup 6.',
+  'Use a location of up to 160 Unicode characters without control characters.':
+    'Inserisci un luogo di massimo 160 caratteri Unicode senza caratteri di controllo.',
+  'Appointment locations require backup format 8.':
+    'I luoghi degli appuntamenti richiedono il formato di backup 8.',
   // Validation
   'Use a valid date in YYYY-MM-DD format':
     'Usa una data valida nel formato AAAA-MM-GG',

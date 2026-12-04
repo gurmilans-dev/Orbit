@@ -268,6 +268,12 @@ function IcsPreview({
                     {formatEventDate(item.draft.endsAt, zone)} ·{' '}
                     {formatEventTime(item.draft.endsAt, zone)}
                   </p>
+                  {item.draft.location && (
+                    <p className="ics-notes">
+                      <strong>{t.location}</strong> ·{' '}
+                      <bdi>{item.draft.location}</bdi>
+                    </p>
+                  )}
                   {duplicates.has(item.key) && (
                     <p className="field-help">{t.existing}</p>
                   )}

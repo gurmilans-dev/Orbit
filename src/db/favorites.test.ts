@@ -77,7 +77,7 @@ it('upgrades a released v6 namespace without rewriting tasks, legacy plans or qu
   legacy.close();
   const current = new OrbitDatabase(legacy.name, crypto.randomUUID());
   await current.open();
-  expect(current.verno).toBe(8);
+  expect(current.verno).toBe(9);
   expect(await current.tasks.get(task.id)).toEqual(task);
   expect(await current.dailyPlans.get(plan.date)).toEqual(plan);
   expect(await current.syncOutbox.toArray()).toEqual([queued]);
@@ -144,7 +144,7 @@ it('roundtrips favourites in format 6, imports format 5 and rejects pretending n
   const task = await createTask(db, { title: 'Synthetic portable favourite' });
   await setTaskFavorite(db, task.id, true);
   const backup = parseBackupText(await exportBackup(db));
-  expect(backup).toMatchObject({ formatVersion: 7, schemaVersion: 8 });
+  expect(backup).toMatchObject({ formatVersion: 8, schemaVersion: 9 });
   await restoreBackup(db, backup);
   expect((await db.tasks.get(task.id))?.favorite).toBe(true);
   const forged = { ...backup, formatVersion: 5, schemaVersion: 6 };

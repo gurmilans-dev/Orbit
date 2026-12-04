@@ -88,7 +88,7 @@ it('exports portable format 5 without sync machinery and refuses an unguarded si
   await createTask(db, { title: 'Portable task' });
   const text = await exportBackup(db);
   const backup: unknown = JSON.parse(text);
-  expect(backup).toMatchObject({ formatVersion: 7, schemaVersion: 8 });
+  expect(backup).toMatchObject({ formatVersion: 8, schemaVersion: 9 });
   expect(text).not.toContain('syncOutbox');
   expect(text).not.toContain('csrf');
   await expect(restoreBackup(db, backup)).rejects.toThrow(

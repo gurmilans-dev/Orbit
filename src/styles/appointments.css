@@ -67,6 +67,19 @@
   margin-block: 0.75rem;
   overflow-wrap: anywhere;
 }
+.appointment-location {
+  display: grid;
+  gap: var(--space-2);
+}
+.appointment-location h4,
+.appointment-location-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.appointment-location p {
+  overflow-wrap: anywhere;
+}
 .appointment-notes {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

@@ -35,8 +35,9 @@ describe('reviewed iCalendar import', () => {
       timeZone: 'UTC',
       reminders: [],
     });
+    expect(item.draft.location).toBe('Synthetic office');
     expect(item.draft.description).toBe(
-      'Agenda, notes\nJoin https://meet.google.com/abc-defg-hij\nA folded continuation\n\nLocation: Synthetic office',
+      'Agenda, notes\nJoin https://meet.google.com/abc-defg-hij\nA folded continuation',
     );
     expect(item.draft.contacts?.map((contact) => contact.email)).toEqual([
       'organizer@example.test',
@@ -47,6 +48,38 @@ describe('reviewed iCalendar import', () => {
     ]);
     expect(calendarEventDraftSchema.parse(item.draft)).toEqual(item.draft);
     expect(item.id).toMatch(/^[a-f0-9-]{14}5[a-f0-9-]+$/);
+  });
+  it('separates conference URLs and preserves ambiguous or oversized venues for manual review', async () => {
+    const meeting = 'https://teams.microsoft.com/l/meetup-join/synthetic';
+    const parse = async (location: string) => {
+      const [item] = await parseIcs(
+        calendar(event('DESCRIPTION:Original notes\r\nLOCATION:' + location)),
+        'UTC',
+      );
+      if (item?.status !== 'ready')
+        throw new Error('Expected reviewable event');
+      return item;
+    };
+    const physical = await parse('Cafe\u0301\\,   Sala\r\n  Nord');
+    expect(physical.draft.location).toBe('Caf\u00e9, Sala Nord');
+    expect(physical.draft.description).toBe('Original notes');
+    const remote = await parse(meeting);
+    expect(remote.draft.location).toBeUndefined();
+    expect(remote.draft.meetingUrl).toBe(meeting);
+    for (const [source, expected] of [
+      [meeting + ' or Hall', meeting + ' or Hall'],
+      ['Microsoft Teams Meeting', 'Microsoft Teams Meeting'],
+      ['meet.google.com/synthetic', 'meet.google.com/synthetic'],
+      ['A\r\nLOCATION:B', 'A\nB'],
+      ['x'.repeat(161), 'x'.repeat(161)],
+    ] as const) {
+      const uncertain = await parse(source);
+      expect(uncertain.warnings).toContain('locationInNotes');
+      expect(uncertain.draft.location).toBeUndefined();
+      expect(uncertain.draft.description).toBe(
+        'Original notes\n\nLocation: ' + expected,
+      );
+    }
   });
   it('uses the file timezone for floating times, otherwise the explicitly displayed viewing zone', async () => {
     const source = event(

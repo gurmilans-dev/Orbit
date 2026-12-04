@@ -427,3 +427,12 @@ count all matches while initially rendering 50 with Show more. Details/editors k
 their existing modal focus, confirmation and draft behavior. Search text is not saved.
 Start-page help explains full launch versus foreground resume. The marked/legacy
 standalone entry policy in DEC-045 retains the existing visual design.
+
+## Appointment location
+
+Place the optional MapPin-labelled text field between scheduling and notes.
+Show the saved place in the detail with Directions and Copy address. Preserve
+the Join action for hybrid meetings. Keep ordinary calendar cells and lists
+compact. Search results can show the place that matched the query. Display
+addresses as wrapping plain text and preserve the existing focus and touch
+treatment. Reviewed calendar imports show the place before confirmation.

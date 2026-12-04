@@ -26,15 +26,15 @@ for (const language of ['en', 'it'] as const) {
     await page.route('**/api/v1/auth/session', (route) =>
       route.fulfill({ json: { account, csrf: 'a'.repeat(64) } }),
     );
-    await page.route('**/api/v1/sync/bootstrap?*', (route) =>
+    await page.route('**/api/v1/sync/v2/bootstrap?*', (route) =>
       route.fulfill({
-        json: { version: 1, accountId: account.id, cursor: '0', records: [] },
+        json: { version: 2, accountId: account.id, cursor: '0', records: [] },
       }),
     );
-    await page.route('**/api/v1/sync/changes?*', (route) =>
+    await page.route('**/api/v1/sync/v2/changes?*', (route) =>
       route.fulfill({
         json: {
-          version: 1,
+          version: 2,
           accountId: account.id,
           cursor: '0',
           groups: [],
@@ -42,11 +42,11 @@ for (const language of ['en', 'it'] as const) {
         },
       }),
     );
-    await page.route('**/api/v1/sync/conflicts?*', (route) =>
+    await page.route('**/api/v1/sync/v2/conflicts?*', (route) =>
       route.fulfill({ json: { conflicts: [] } }),
     );
     const operations: string[] = [];
-    await page.route('**/api/v1/sync/push', (route) => {
+    await page.route('**/api/v1/sync/v2/push', (route) => {
       operations.push(route.request().postData() ?? '');
       return route.fulfill({
         status: 413,

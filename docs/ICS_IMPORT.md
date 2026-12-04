@@ -1,7 +1,7 @@
 # Import calendar invitations
 
 In **Planner → Import .ics**, choose an invitation downloaded from an email or
-a calendar export. Review the dates, notes, meeting links and contacts, select the
+a calendar export. Review the dates, locations, notes, meeting links and contacts, select the
 appointments to keep, then confirm **Import selected**. Nothing is written before
 confirmation. The first imported day is selected without changing the Planner view.
 Imported appointments use the usual detail, Join, Edit, Delete, reminders and backup
@@ -35,6 +35,11 @@ Importing neither accepts an invitation nor sends an RSVP or email.
   resources without credentials and ten validated organizer/attendee email contacts.
   Invalid/over-limit extras produce a warning. Over-limit title/notes are rejected
   rather than silently truncated. File alarms are not activated.
+- A single physical LOCATION becomes the editable place. DESCRIPTION supplies the
+  notes. A supported conference URL in LOCATION becomes a meeting link. Multiple
+  locations, mixed text and links, or a place longer than 160 Unicode code points
+  stay in the notes with a preview warning. Folded lines and escaped punctuation
+  are decoded before these checks. Existing imports retain their original notes.
 - All-day events, recurring series including detached exceptions, cancellations,
   replies, invalid intervals and unresolved zones remain visibly unavailable.
   Nothing is converted into a partial series, invented time or deletion.
@@ -56,8 +61,7 @@ The write transaction rechecks duplicates and commits all selected additions wit
 one durable outbox group, or none if any record/outbox write fails. The preview and
 selection remain available for retry. Existing account tombstones/conflicts remain
 authoritative: reimporting a previously synchronized deletion cannot bypass server
-revision checks. Schema v8 and backup v7 are unchanged; imported records have the
-existing CalendarEvent shape. Guest use remains local.
+revision checks. Locations use database v9 and portable backup v8. Guest use remains local.
 
 ## Engineering
 

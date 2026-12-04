@@ -22,6 +22,7 @@ const states = {
   conflicts: { icon: GitCompareArrows, tone: 'warning' },
   verification: { icon: ShieldCheck, tone: 'warning' },
   error: { icon: TriangleAlert, tone: 'danger' },
+  updateRequired: { icon: TriangleAlert, tone: 'warning' },
   limited: { icon: TriangleAlert, tone: 'warning' },
 } as const;
 export function SyncIndicator({ state }: { state: SyncState }) {

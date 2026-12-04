@@ -72,8 +72,8 @@ test('related direction exports/restores with all eight collections and both old
     expect(records).toHaveLength(1);
   expect(original.data.dailyPlans).toHaveLength(0);
   expect(original.data.tasks[0]?.favorite).toBe(true);
-  expect(original.formatVersion).toBe(7);
-  expect(original.schemaVersion).toBe(8);
+  expect(original.formatVersion).toBe(8);
+  expect(original.schemaVersion).toBe(9);
   await page.goto(project);
   await page
     .getByRole('button', { name: 'Delete project permanently', exact: true })

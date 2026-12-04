@@ -260,6 +260,7 @@ export function syncRoutes(
   pool: DatabasePool,
   auth: ReturnType<typeof authService>,
   env: Config,
+  protocol: 1 | 2,
 ) {
   function checkInput(body: unknown, kind: 'push' | 'resolve' | 'replace') {
     const input = z
@@ -298,20 +299,20 @@ export function syncRoutes(
       .regex(/^(0|[1-9]\d{0,19})$/)
       .default('0'),
   });
-  app.get('/api/v1/sync/bootstrap', async (request) => {
+  app.get('/bootstrap', async (request) => {
     const { accountId } = query.parse(request.query);
     await auth.requireAccount(request, accountId);
     return transaction(pool, async (connection) => {
       const cursor = await lock(connection, accountId);
       return {
-        version: 1,
+        version: protocol,
         accountId,
         cursor,
         records: await load(connection, accountId, env),
       };
     });
   });
-  app.get('/api/v1/sync/changes', async (request) => {
+  app.get('/changes', async (request) => {
     const { accountId, cursor } = query.parse(request.query);
     await auth.requireAccount(request, accountId);
     return transaction(pool, async (connection) => {
@@ -343,7 +344,7 @@ export function syncRoutes(
         : [];
       const groups = selected.map((row) => row.payload);
       return {
-        version: 1,
+        version: protocol,
         accountId,
         cursor: groups.at(-1)?.cursor ?? head,
         groups,
@@ -351,7 +352,7 @@ export function syncRoutes(
       };
     });
   });
-  app.post('/api/v1/sync/push', async (request) => {
+  app.post('/push', async (request) => {
     checkInput(request.body, 'push');
     const input = pushSchema.parse(request.body);
     await auth.requireAccount(request, input.accountId);
@@ -369,6 +370,28 @@ export function syncRoutes(
       await reserveHistory(connection, accountId, env, 0, 0);
       const current = await load(connection, accountId, env);
       const relevantCurrent = relevant(group, current);
+      // A v1 writer (or its durable request retried after upgrade) has no intent
+      // to change a field it never received. Hash the original body before enrichment.
+      for (const [index, mutation] of group.mutations.entries()) {
+        if (mutation.collection !== 'calendarEvents') continue;
+        const place = relevantCurrent[index]?.value?.location;
+        if (
+          protocol === 1 &&
+          (mutation.before?.location !== undefined ||
+            mutation.after?.location !== undefined)
+        )
+          throw new HttpError(426, 'sync_update_required');
+        if (
+          typeof place === 'string' &&
+          mutation.before &&
+          mutation.before.location === undefined &&
+          mutation.after?.location === undefined
+        ) {
+          mutation.before = { ...mutation.before, location: place };
+          if (mutation.after)
+            mutation.after = { ...mutation.after, location: place };
+        }
+      }
       let result: PushResult;
       if (
         group.mutations.some(
@@ -438,7 +461,7 @@ export function syncRoutes(
       );
     });
   });
-  app.get('/api/v1/sync/conflicts', async (request) => {
+  app.get('/conflicts', async (request) => {
     const { accountId } = query.parse(request.query);
     await auth.requireAccount(request, accountId);
     return transaction(pool, async (connection) => {
@@ -457,7 +480,7 @@ export function syncRoutes(
       };
     });
   });
-  app.post('/api/v1/sync/resolve', async (request) => {
+  app.post('/resolve', async (request) => {
     checkInput(request.body, 'resolve');
     const input = resolveSchema.parse(request.body);
     await auth.requireAccount(request, input.accountId);
@@ -484,12 +507,29 @@ export function syncRoutes(
         throw new HttpError(409, 'conflict_already_resolved');
       const current = await load(connection, accountId, env);
       const now = relevant(row.payload.group, current);
-      const expected = new Map(
-        input.expected.map((r) => [address(r), r.revision]),
-      );
+      const involvesLocation =
+        now.some((r) => r.value?.location !== undefined) ||
+        row.payload.group.mutations.some(
+          (m) =>
+            m.before?.location !== undefined || m.after?.location !== undefined,
+        );
+      if (protocol === 1 && involvesLocation)
+        throw new HttpError(426, 'sync_update_required');
+      const expected = new Map(input.expected.map((r) => [address(r), r]));
       if (expected.size !== input.expected.length)
         throw new HttpError(400, 'invalid_request');
-      if (now.some((r) => expected.get(address(r)) !== r.revision))
+      // A pending v1 choice can survive an app upgrade. A committed request
+      // already returned above. Otherwise require review of the complete pair.
+      if (
+        (involvesLocation && !input.reviewedProtocol) ||
+        now.some((record) => {
+          const reviewed = expected.get(address(record));
+          return (
+            reviewed?.revision !== record.revision ||
+            reviewed.value?.location !== record.value?.location
+          );
+        })
+      )
         return {
           status: 'conflict',
           conflict: {
@@ -598,7 +638,7 @@ export function syncRoutes(
       );
     });
   });
-  app.post('/api/v1/sync/replace', async (request) => {
+  app.post('/replace', async (request) => {
     checkInput(request.body, 'replace');
     const input = replaceSchema.parse(request.body);
     await auth.requireAccount(request, input.accountId);
@@ -622,6 +662,14 @@ export function syncRoutes(
         throw new HttpError(400, 'invalid_backup');
       }
       const current = await load(connection, input.accountId, env);
+      if (
+        protocol === 1 &&
+        (current.some((r) => r.value?.location !== undefined) ||
+          input.data.calendarEvents.some(
+            (event) => event.location !== undefined,
+          ))
+      )
+        throw new HttpError(426, 'sync_update_required');
       const replacements = new Map<string, VersionedRecord>(
         current.map((r) => [address(r), { ...r, value: null }]),
       );

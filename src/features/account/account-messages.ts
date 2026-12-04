@@ -53,6 +53,8 @@ export const accountMessages = defineMessages(
       conflicts: 'Conflicts need your review',
       verification: 'Verify your email to synchronize',
       error: 'Sync unavailable · local changes preserved',
+      updateRequired:
+        'Update Orbit and its server to sync. Local edits are saved.',
       limited: 'Server limit reached · local changes preserved',
     },
     migration: 'Bring your guest data',
@@ -175,6 +177,8 @@ export const accountMessages = defineMessages(
       conflicts: 'Conflitti da rivedere',
       verification: 'Verifica l’email per sincronizzare',
       error: 'Sincronizzazione non disponibile · modifiche locali conservate',
+      updateRequired:
+        'Aggiorna Orbit e il server per sincronizzare. Le modifiche sono salvate sul dispositivo.',
       limited: 'Limite del server raggiunto · modifiche locali conservate',
     },
     migration: 'Porta i tuoi dati ospite',

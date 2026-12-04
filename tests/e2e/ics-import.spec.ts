@@ -22,6 +22,7 @@ test('reviews an invitation before saving, imports meeting details and deduplica
     .first()
     .click();
   await expect(dialog).toContainText('organizer@example.test');
+  await expect(dialog).toContainText('Synthetic Hall 17');
   await expect(dialog.locator('img')).toHaveCount(0);
   await expect(dialog.getByRole('link')).toHaveCount(0);
   await page.screenshot({
@@ -87,6 +88,7 @@ test('reviews an invitation before saving, imports meeting details and deduplica
     title: 'Edited synthetic appointment',
     startsAt: '2026-12-02T14:00:00.000Z',
     endsAt: '2026-12-02T15:00:00.000Z',
+    location: 'Synthetic Hall 17',
     reminders: [],
   });
 });

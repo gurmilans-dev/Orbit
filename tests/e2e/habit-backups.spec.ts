@@ -44,8 +44,8 @@ test('habit backups restore schedules, archive state and dated history; legacy r
   const text = await readFile(path, 'utf-8');
   const input: unknown = JSON.parse(text);
   const backup = validateBackup(input);
-  expect(backup.formatVersion).toBe(7);
-  expect(backup.schemaVersion).toBe(8);
+  expect(backup.formatVersion).toBe(8);
+  expect(backup.schemaVersion).toBe(9);
   expect(backup.data.habits).toHaveLength(2);
   expect(backup.data.habitCompletions).toHaveLength(1);
   await createHabitThroughUI(page, 'Synthetic later habit');

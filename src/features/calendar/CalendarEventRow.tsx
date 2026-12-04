@@ -83,6 +83,11 @@ export function CalendarEventRow({
         {event.timeZone !== zone && (
           <p className="field-help">{t.originallyIn(event.timeZone)}</p>
         )}
+        {onShowInPlanner && event.location && (
+          <p className="appointment-notes" dir="auto">
+            {event.location}
+          </p>
+        )}
         {onShowInPlanner && (
           <Button
             variant="ghost"

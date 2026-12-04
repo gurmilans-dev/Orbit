@@ -79,7 +79,7 @@ describe('backup ownership and atomic replacement', () => {
       data,
     };
     const normalized = validateBackup(legacy);
-    expect(normalized.formatVersion).toBe(7);
+    expect(normalized.formatVersion).toBe(8);
     expect(normalized.data.habits).toEqual([]);
     expect(normalized.data.habitCompletions).toEqual([]);
     await restoreBackup(database, legacy);
@@ -222,8 +222,8 @@ describe('backup ownership and atomic replacement', () => {
   });
   it('exports versioned collections and restores their complete relationships', async () => {
     expect(backup.app).toBe('orbit');
-    expect(backup.formatVersion).toBe(7);
-    expect(backup.schemaVersion).toBe(8);
+    expect(backup.formatVersion).toBe(8);
+    expect(backup.schemaVersion).toBe(9);
     expect(backup.data.habitCompletions[0]?.habitId).toBe(
       backup.data.habits[0]?.id,
     );

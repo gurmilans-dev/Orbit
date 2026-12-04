@@ -31,6 +31,15 @@ in the private report.
 - Push is opt-in per device, uses generic notification text, and requires the
   backend and worker. Real phone delivery is a separate verification gate.
 
+## Appointment addresses
+
+Addresses are personal data in the local workspace, optional account sync and
+portable backups. Opening an appointment or importing an invitation performs no
+map lookup. Directions passes only the address as a URL-encoded destination to
+the selected HTTPS provider after a click. Orbit supplies no coordinates, event
+identifier, title, notes or referrer. The external service may keep its own
+request history. Copy address writes plain text to the device clipboard on request.
+
 ## Checks before a release
 
 Run `pnpm quality:check`, `pnpm audit`, the backend/sync/production suites and the

@@ -26,8 +26,8 @@ export async function exportBackup(database: OrbitDatabase): Promise<string> {
     backup = await database.transaction('r', stores, async () =>
       validateBackup({
         app: 'orbit',
-        formatVersion: 7,
-        schemaVersion: 8,
+        formatVersion: 8,
+        schemaVersion: 9,
         exportedAt: new Date().toISOString(),
         data: {
           goals: await database.goals.toArray(),

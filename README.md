@@ -8,8 +8,10 @@ data between devices.
 
 - **Today** shows scheduled and overdue tasks, favourites, and completed work.
   Capture a note to Inbox and turn it into a task when you are ready.
-- **Planner** has Calendar, Agenda, and Month views. Search appointment titles and
-  notes, or preview a downloaded `.ics` file before adding its appointments.
+- **Planner** has Calendar, Agenda, and Month views. Search titles, notes, and places, or preview a downloaded `.ics` file before adding its appointments.
+- An appointment can have a street address and an online meeting link. Open its
+  details to copy the address or get directions. Choose Google Maps or Apple Maps
+  in Settings on each device.
 - **Habits and projects** keep routines, goals, and project work alongside your
   calendar. Weekly Review uses recorded task completions and habit check-ins.
 

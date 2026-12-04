@@ -62,8 +62,8 @@ async function populated() {
 }
 it('roundtrips all eleven nonempty stores with stable relationships, precision and reflections after reopen', async () => {
   const backup = await populated();
-  expect(backup.formatVersion).toBe(7);
-  expect(backup.schemaVersion).toBe(8);
+  expect(backup.formatVersion).toBe(8);
+  expect(backup.schemaVersion).toBe(9);
   for (const records of Object.values(backup.data))
     expect(records).toHaveLength(1);
   await createTask(database, { title: 'Unrelated synthetic change' });
@@ -252,7 +252,7 @@ it('migrates a populated released v4 database with all eight collections untouch
   const upgraded = new OrbitDatabase(legacy.name);
   try {
     await upgraded.open();
-    expect(upgraded.verno).toBe(8);
+    expect(upgraded.verno).toBe(9);
     for (const [name, records] of Object.entries(data))
       expect(await upgraded.table(name).toArray()).toEqual(records);
     expect(await upgraded.rewards.count()).toBe(0);
@@ -300,7 +300,7 @@ it('aborts a v5 upgrade without touching any original record and allows a safe r
     expect(legacy.tables.some((item) => item.name === 'rewards')).toBe(false);
     legacy.close();
     await upgraded.open();
-    expect(upgraded.verno).toBe(8);
+    expect(upgraded.verno).toBe(9);
   } finally {
     legacy.close();
     await upgraded.delete();

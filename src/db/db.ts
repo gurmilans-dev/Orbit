@@ -21,7 +21,7 @@ import type {
 } from '../types/domain';
 
 export const DATABASE_NAME = 'orbit';
-export const DATABASE_VERSION = 8;
+export const DATABASE_VERSION = 9;
 export const DATABASE_STORES = {
   goals: 'id, status, targetDate',
   projects: 'id, goalId, status',
@@ -96,6 +96,8 @@ export class OrbitDatabase extends Dexie {
     this.version(7).stores({});
     // Appointment extras compatibility boundary; existing domain records and queues are untouched.
     this.version(8).stores({});
+    // Older writers cannot preserve appointment locations.
+    this.version(9).stores({});
     if (accountId) installOutbox(this);
   }
 }

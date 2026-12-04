@@ -67,6 +67,8 @@ export const icsMessages = defineMessages(
         'The file’s custom timezone was converted to the viewing timezone, preserving the instant.',
       ambiguous:
         'This time occurs twice during a clock change. The first occurrence is used, as specified by iCalendar.',
+      locationInNotes:
+        'The location is ambiguous or too long. Its original text is included in the notes.',
       extras:
         'Some invalid links or contacts were omitted, or the limit of ten resources/contacts was reached.',
     },
@@ -137,6 +139,8 @@ export const icsMessages = defineMessages(
         'Il fuso personalizzato del file è stato convertito nel fuso di visualizzazione, conservando l’istante.',
       ambiguous:
         'Questo orario si ripete durante il cambio dell’ora. Viene usata la prima occorrenza, come previsto da iCalendar.',
+      locationInNotes:
+        'Il luogo è ambiguo o troppo lungo. Il testo originale è incluso nelle note.',
       extras:
         'Alcuni link o contatti non validi sono stati esclusi, oppure è stato raggiunto il limite di dieci risorse/contatti.',
     },

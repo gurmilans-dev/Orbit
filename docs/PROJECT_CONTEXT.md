@@ -9,6 +9,34 @@ scores, streaks or productivity pressure.
 
 ## Current development phase
 
+**Appointment locations (2026-12-03).** The feature branch adds an optional
+place to the appointment editor, details, reviewed ICS import and local search.
+Google Maps and Apple Maps receive a destination only when the user requests
+directions. A synthetic two-build test with the c40d374 browser bundle and
+the updated server preserved a place across an older client's rename and an
+upgrade with offline work pending. [Data compatibility](PHASE7.md#upgrading-devices-that-store-appointment-locations)
+and [ICS behavior](ICS_IMPORT.md) cover the operating details. No SQL migration
+or new package is required.
+
+Local verification on 2026-12-03/04 used synthetic data. The quality gate
+passed 269 unit/component/database and ten repository tests. The server suite
+passed 47 cases. Sync passed nine client and 17 MySQL cases, including lost
+legacy acknowledgements, explicit field deletion and conflict review. A real
+c40d374 client edited a v2 record, upgraded with pending work, and refused a
+downgrade on the same profile. The latest client reopened the complete record.
+Production serving passed one integration and six browser checks. The PWA
+suite passed 40 cases in three engines, with two configured skips for simulated
+push injection outside Chromium.
+
+The first complete browser run passed 484 of 513 cases. All 29 remaining cases
+subsequently passed across focused runs. A WebKit trace attributed 77 seconds
+to inserting the 5,000 synthetic records. Archive setup now has a separate
+fixture deadline, preserving the original 90-second search and accessibility
+budget. The maps preference test selects the named combobox. All 24 search
+and ICS browser cases then passed with one worker. These results span several
+runs. Native map-app handoff, the OS clipboard and physical notification delivery
+still need a phone. The existing Month screenshot remains representative.
+
 **Source publication recheck (2026-12-03).** The README now covers local setup,
 optional sync, backups, and development. Its Month screenshot comes from the
 running production preview using a fresh browser context with example records.

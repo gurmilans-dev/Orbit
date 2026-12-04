@@ -1,3 +1,5 @@
+import { MapPin } from 'lucide-react';
+import { appointmentMessages } from './appointment-messages';
 import { AppointmentExtrasFields } from './AppointmentExtrasFields';
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import type { CalendarEvent } from '../../types/domain';
@@ -49,6 +51,7 @@ export function EventEditor({
   const [discard, setDiscard] = useState(false);
   const action = useAction();
   const id = useId();
+  const appointment = useMessages(appointmentMessages);
   const t = useMessages(calendarMessages);
   const common = useMessages(commonMessages);
   const changeEnd = (
@@ -231,6 +234,19 @@ export function EventEditor({
           <p className="field-help event-time-help">
             {t.timesIn(zone)} {t.durationHelp}
           </p>
+          <label className="form-field">
+            <span className="appointment-location-label">
+              <MapPin size={16} aria-hidden="true" /> {appointment.location}
+            </span>
+            <input
+              type="text"
+              dir="auto"
+              value={values.location}
+              onChange={(event) =>
+                setValues({ ...values, location: event.target.value })
+              }
+            />
+          </label>
           <label className="form-field">
             {common.description}
             <textarea

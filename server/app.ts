@@ -127,7 +127,29 @@ export async function createApp(
       .parse(request.method === 'GET' ? request.query : request.body);
     await auth.requireAccount(request, accountId);
   });
-  syncRoutes(app, pool, auth, env);
+  await app.register(
+    (legacy, _options, done) => {
+      // Includes acknowledgements and conflicts persisted by either protocol.
+      legacy.addHook('onRequest', (_request, reply, next) => {
+        reply.serializer((payload) =>
+          JSON.stringify(payload, (key, value: unknown) =>
+            key === 'location' ? undefined : value,
+          ),
+        );
+        next();
+      });
+      syncRoutes(legacy, pool, auth, env, 1);
+      done();
+    },
+    { prefix: '/api/v1/sync' },
+  );
+  await app.register(
+    (current, _options, done) => {
+      syncRoutes(current, pool, auth, env, 2);
+      done();
+    },
+    { prefix: '/api/v1/sync/v2' },
+  );
   notificationRoutes(app, pool, auth, env, notificationSender);
   app.get('/api/v1/health', async () => {
     await pool.query('SELECT 1');

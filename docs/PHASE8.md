@@ -140,8 +140,16 @@ field. Existing full-record outbox, copying, conflict comparison and backup path
 preserve these fields. Lists resolve as whole fields, without item-level merging;
 untouched fields rebase onto the current server version.
 
-IndexedDB v8 is an additive compatibility boundary, with no rewriting of v7 records
+Phase 8 introduced IndexedDB v8 as an additive compatibility boundary, with no rewriting of v7 records
 or pending operations. Portable backup format v7/schema v8 imports formats 1–6.
+Appointment locations subsequently introduced v9 and backup format 8, including
+imports of format 7. A location can accompany a meeting URL. Directions and
+Copy address appear in the detail view. The address, search and copy action work
+offline. Route availability depends on the selected map application and its
+downloaded maps. The device preference is excluded from sync and backups.
+Changing a place leaves reminder timing
+alone, and the push payload contains only the existing generic notification data.
+
 Notifications use a separate `orbit-device-notifications` database for local consent,
 the active account/installation, durable receipts and pending revocations. These
 records, browser permissions, VAPID material and delivery logs are excluded from all

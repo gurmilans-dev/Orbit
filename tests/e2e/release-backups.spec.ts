@@ -70,8 +70,8 @@ test('all eleven collections recover atomically, validate new relationships and 
     'Keep some open space',
   );
   const original = await downloadBackup(page);
-  expect(original.formatVersion).toBe(7);
-  expect(original.schemaVersion).toBe(8);
+  expect(original.formatVersion).toBe(8);
+  expect(original.schemaVersion).toBe(9);
   for (const records of Object.entries(original.data)
     .filter(([name]) => name !== 'dailyPlans')
     .map(([, records]) => records))

@@ -2,6 +2,9 @@ import ICAL from 'ical.js';
 import { Temporal } from '@js-temporal/polyfill';
 import {
   appointmentUrlSchema,
+  normalizeLocation,
+  isMapDestination,
+  locationSchema,
   eventContactSchema,
   type EventContact,
 } from '../../../../shared/appointments';
@@ -26,7 +29,8 @@ export type IcsIssue =
   | 'time'
   | 'missingEnd'
   | 'repeatedUid';
-export type IcsWarning = 'floating' | 'convertedZone' | 'ambiguous' | 'extras';
+export type IcsWarning =
+  'floating' | 'convertedZone' | 'ambiguous' | 'extras' | 'locationInNotes';
 export class IcsImportError extends Error {
   constructor(readonly code: IcsIssue) {
     super(code);
@@ -176,10 +180,16 @@ function extras(
   locationLabel: string,
 ) {
   const description = value(component, 'description');
-  const location = value(component, 'location');
-  const notes = [description, location ? `${locationLabel}: ${location}` : '']
-    .filter(Boolean)
-    .join('\n\n');
+  const places = component
+    .getAllProperties('location')
+    .map((property) => {
+      const text: unknown = property.getFirstValue();
+      if (text == null) return '';
+      if (typeof text !== 'string') throw new IcsImportError('invalid');
+      return text;
+    })
+    .filter((text) => text.trim());
+  const location = places.join('\n');
   const urls = new Set<string>();
   // Treat markup as inert notes, not as resources to import (for example tracking images).
   const textForLinks = `${description}\n${location}`.replace(/<[^<>]*>/g, ' ');
@@ -206,6 +216,21 @@ function extras(
       'zoom.us',
     ].some((known) => host === known || host.endsWith(`.${known}`));
   });
+  const parsedLocation = locationSchema.safeParse(normalizeLocation(location));
+  const physical =
+    places.length === 1 &&
+    parsedLocation.success &&
+    isMapDestination(parsedLocation.data)
+      ? parsedLocation.data
+      : undefined;
+  const keepInNotes = location && !physical && location.trim() !== meetingUrl;
+  if (keepInNotes) warnings.add('locationInNotes');
+  const notes = [
+    description,
+    keepInNotes ? locationLabel + ': ' + location : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   const resources = [...urls].filter((url) => url !== meetingUrl);
   if (resources.length > 10) warnings.add('extras');
   const contacts = new Map<string, EventContact>();
@@ -228,6 +253,7 @@ function extras(
   }
   if (contacts.size > 10) warnings.add('extras');
   return {
+    location: physical,
     description: notes || undefined,
     meetingUrl,
     links: resources.slice(0, 10).map((url) => ({

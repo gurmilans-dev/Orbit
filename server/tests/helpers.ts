@@ -9,6 +9,7 @@ import { createApp } from '../app';
 import { createPool } from '../database';
 import { migrate } from '../migrate';
 import {
+  apiPath,
   accountSchema,
   sessionSchema,
   type Account,
@@ -91,7 +92,7 @@ export class Device extends ApiClient {
   ) {
     const result = await this.app.inject({
       method: body === undefined ? 'GET' : 'POST',
-      url: `/api/v1/${path}`,
+      url: apiPath(path),
       remoteAddress: this.address,
       headers: {
         origin: this.origin,
@@ -165,9 +166,10 @@ export async function emailToken(
 export async function user(
   app: FastifyInstance,
   verified = true,
+  origin = 'http://127.0.0.1:5173',
 ): Promise<{ device: Device; account: Account; email: string }> {
   const email = `orbit-${randomUUID()}@example.test`;
-  const device = new Device(app);
+  const device = new Device(app, origin);
   await device.request('auth/register', {
     email,
     password: 'Synthetic orbit passphrase!',

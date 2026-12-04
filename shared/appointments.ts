@@ -33,7 +33,33 @@ export const eventReminderSchema = z.strictObject({
   id: z.uuid(),
   minutesBefore: z.number().int().min(0).max(maxReminderMinutes),
 });
+export function normalizeLocation(text: string): string {
+  return text.normalize('NFC').replace(/\s+/gu, ' ').trim();
+}
+
+// Use a place as a map destination only when it is plain physical-location text.
+export function isMapDestination(value: string): boolean {
+  const linkOrMarkup =
+    /(?:\/\/|www\.|(?:mailto|tel|data|javascript|geo):|<[^>]*>|\b[a-z0-9.-]+\.[a-z]{2,}\/)/i;
+  const onlineRoom =
+    /^(?:online|virtual|google meet|zoom(?: meeting)?|(?:microsoft )?teams(?: meeting)?|riunione (?:di )?microsoft teams)$/i;
+  return !linkOrMarkup.test(value) && !onlineRoom.test(value);
+}
+
+export const locationSchema = z
+  .string()
+  .refine(
+    (value) =>
+      value.length > 0 &&
+      value.length <= 320 &&
+      value === normalizeLocation(value) &&
+      [...value].length <= 160 &&
+      !/[\p{Cc}\p{Cs}]/u.test(value),
+    'Use a location of up to 160 Unicode characters without control characters.',
+  );
+
 export const appointmentExtras = {
+  location: locationSchema.optional(),
   meetingUrl: appointmentUrlSchema.optional(),
   links: z
     .array(eventLinkSchema)

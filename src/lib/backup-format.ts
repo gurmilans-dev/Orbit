@@ -52,24 +52,28 @@ const phase3BackupSchema = z.strictObject({
     habitCompletions: z.array(habitCompletionSchema.strict()),
   }),
 });
+const eventsWithoutLocation = z
+  .array(calendarEventSchema.strict())
+  .refine(
+    (events) => events.every((event) => event.location === undefined),
+    'Appointment locations require backup format 8.',
+  );
 const phase4BackupSchema = z.strictObject({
   ...metadata,
   formatVersion: z.literal(3),
   schemaVersion: z.literal(4),
   data: phase3BackupSchema.shape.data.extend({
-    calendarEvents: z
-      .array(calendarEventSchema.strict())
-      .refine(
-        (events) =>
-          events.every(
-            (event) =>
-              event.meetingUrl === undefined &&
-              event.links === undefined &&
-              event.contacts === undefined &&
-              event.reminders === undefined,
-          ),
-        'Appointment extras require backup format 7.',
-      ),
+    calendarEvents: eventsWithoutLocation.refine(
+      (events) =>
+        events.every(
+          (event) =>
+            event.meetingUrl === undefined &&
+            event.links === undefined &&
+            event.contacts === undefined &&
+            event.reminders === undefined,
+        ),
+      'Appointment extras require backup format 7.',
+    ),
   }),
 });
 const phase6BackupSchema = z.strictObject({
@@ -93,10 +97,17 @@ const favoritesBackupSchema = phase7BackupSchema.extend({
     tasks: z.array(taskSchema.strict()),
   }),
 });
-const currentBackupSchema = favoritesBackupSchema.extend({
+const extrasBackupSchema = favoritesBackupSchema.extend({
   formatVersion: z.literal(7),
   schemaVersion: z.literal(8),
   data: favoritesBackupSchema.shape.data.extend({
+    calendarEvents: eventsWithoutLocation,
+  }),
+});
+const currentBackupSchema = extrasBackupSchema.extend({
+  formatVersion: z.literal(8),
+  schemaVersion: z.literal(9),
+  data: extrasBackupSchema.shape.data.extend({
     calendarEvents: z.array(calendarEventSchema.strict()),
   }),
 });
@@ -108,12 +119,13 @@ const backupSchema = z
     phase6BackupSchema,
     phase7BackupSchema,
     favoritesBackupSchema,
+    extrasBackupSchema,
     currentBackupSchema,
   ])
   .transform((backup) => ({
     ...backup,
-    formatVersion: 7 as const,
-    schemaVersion: 8 as const,
+    formatVersion: 8 as const,
+    schemaVersion: 9 as const,
     data: {
       ...backup.data,
       habits: backup.formatVersion === 1 ? [] : backup.data.habits,
