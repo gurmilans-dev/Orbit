@@ -4,6 +4,8 @@ import {
   randomUUID,
   timingSafeEqual,
 } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+import { setTimeout as delay } from 'node:timers/promises';
 import { hash, verify, argon2id } from 'argon2';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { RowDataPacket } from 'mysql2/promise';
@@ -33,6 +35,7 @@ export const digest = (value: string) =>
   createHash('sha256').update(value).digest('hex');
 const opaque = () => randomBytes(32).toString('hex');
 const cookieName = 'orbit_session';
+const registrationResponseFloorMs = 250;
 type User = RowDataPacket & {
   id: string;
   email: string;
@@ -250,6 +253,7 @@ export function authService(
     };
     app.post('/api/v1/auth/register', limited, async (request, reply) => {
       const input = credentialsSchema.parse(request.body);
+      const started = performance.now();
       const [previous] = await rows<User>(
         pool,
         'SELECT * FROM users WHERE email=?',
@@ -293,7 +297,7 @@ export function authService(
         });
       } catch (error) {
         // Another registration may win after the initial lookup. Its transaction owns delivery.
-        if (
+        const registeredConcurrently =
           error &&
           typeof error === 'object' &&
           'code' in error &&
@@ -302,11 +306,14 @@ export function authService(
             await rows<User>(pool, 'SELECT * FROM users WHERE email=?', [
               input.email,
             ])
-          ).length
-        )
-          return reply.code(202).send({ ok: true });
-        else throw error;
+          ).length;
+        if (!registeredConcurrently) throw error;
       }
+      // Pad accepted requests after releasing database and password-work resources.
+      // New registrations necessarily do more database writes than existing accounts.
+      const remaining =
+        registrationResponseFloorMs - (performance.now() - started);
+      if (remaining > 0) await delay(Math.ceil(remaining));
       reply.code(202);
       return { ok: true };
     });

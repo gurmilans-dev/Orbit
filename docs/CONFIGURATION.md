@@ -144,7 +144,9 @@ Registration uses a separate queue with the same polling, lease, retry, cooldown
 and retention rules. Migration `004_verification_queue.sql` adds it without
 rewriting pending recovery requests. A valid registration request returns the
 same accepted response for new, verified and unverified addresses, even during
-an SMTP outage. Only a new account or an unverified account with matching
+an SMTP outage. Accepted requests use a 250 ms minimum response window after
+input validation, including a concurrent registration. This absorbs ordinary
+database timing differences. Only a new account or an unverified account with matching
 credentials can schedule verification. If the verification queue is full,
 the API logs the condition for eligible requests and the signed-in resend
 remains available. A concurrent queued send and signed-in resend can leave up

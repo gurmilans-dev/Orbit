@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Device, emailToken, fixture } from './helpers';
 import { authService, digest } from '../auth';
@@ -34,7 +35,16 @@ void test('registration stays uniform while verification mail is blocked, times 
   const f = await fixture(undefined, undefined, undefined, {}, false);
   try {
     const device = new Device(f.app);
-    const accepted = await device.response('auth/register', credentials);
+    async function register(input: typeof credentials) {
+      const started = performance.now();
+      const response = await device.response('auth/register', input);
+      assert.ok(
+        performance.now() - started >= 240,
+        'Accepted registrations use a common response window',
+      );
+      return response;
+    }
+    const accepted = await register(credentials);
     assert.equal(accepted.statusCode, 202);
     assert.deepEqual(accepted.json(), { ok: true });
     assert.equal(accepted.headers['set-cookie'], undefined);
@@ -58,12 +68,12 @@ void test('registration stays uniform while verification mail is blocked, times 
 
     // Both responses must complete while delivery to the first address is still blocked.
     const replies = await Promise.all([
-      device.response('auth/register', credentials),
-      device.response('auth/register', {
+      register(credentials),
+      register({
         ...credentials,
         password: 'Another valid passphrase!',
       }),
-      device.response('auth/register', {
+      register({
         ...credentials,
         email: `synthetic-email-${randomUUID()}@example.test`,
       }),
@@ -100,7 +110,7 @@ void test('registration stays uniform while verification mail is blocked, times 
       (await device.response('auth/verify', { token })).statusCode,
       400,
     );
-    const verified = await device.response('auth/register', credentials);
+    const verified = await register(credentials);
     assert.equal(verified.statusCode, accepted.statusCode);
     assert.equal(verified.body, accepted.body);
     await until(

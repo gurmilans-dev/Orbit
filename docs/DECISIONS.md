@@ -1813,7 +1813,8 @@ Extend the queued SMTP policy of DEC-042 to registration verification. The API
 returns a generic accepted response after the database work. Migration 004
 keeps verification work separate from the existing recovery queue. First account
 creation and its pending verification share a database transaction when capacity
-is available. A signed-in resend keeps direct delivery feedback.
+is available. A response floor covers normal registration database latency.
+A signed-in resend keeps direct delivery feedback.
 
 Pin Argon2 0.45.2 for canonical PHC output. Existing Orbit hashes keep their
 parameters and remain valid. Registration and password resets generate the new
