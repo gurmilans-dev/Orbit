@@ -290,6 +290,54 @@ for (const width of [320, 375, 768, 1024, 1440]) {
       await page.goto('/#/settings');
       await page.getByText(language, { exact: true }).click();
       await page.goto('/#/planner');
+      if (width < 768) {
+        const viewButtons = page.locator('.planner-view-switch button');
+        await expect(viewButtons).toHaveCount(3);
+        await page.evaluate(() => document.fonts.ready);
+        const labelLines = await viewButtons.evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const label = Array.from(button.childNodes).find(
+              (node) =>
+                node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+            );
+            if (!label) return 0;
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            return range.getClientRects().length;
+          }),
+        );
+        expect(labelLines, `${language} view labels fit on one line`).toEqual([
+          1, 1, 1,
+        ]);
+        const browseRows = await page
+          .locator('.planner-browse-controls button')
+          .evaluateAll(
+            (buttons) =>
+              new Set(
+                buttons.map((button) => {
+                  const { top, height } = button.getBoundingClientRect();
+                  return Math.round(top + height / 2);
+                }),
+              ).size,
+          );
+        expect(browseRows, 'View, search and import share a row').toBe(1);
+        const undersized = await page
+          .locator('.planner-command-bar button:visible')
+          .evaluateAll((buttons) =>
+            buttons
+              .filter((button) => {
+                const bounds = button.getBoundingClientRect();
+                return bounds.width < 44 || bounds.height < 44;
+              })
+              .map(
+                (button) =>
+                  button.getAttribute('aria-label') ?? button.textContent,
+              ),
+          );
+        expect(undersized, 'Planner controls have 44px touch targets').toEqual(
+          [],
+        );
+      }
       for (const theme of ['light', 'dark']) {
         await page.evaluate((theme) => {
           document.documentElement.dataset.theme = theme;

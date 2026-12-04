@@ -354,14 +354,14 @@
     gap: 0.5rem;
     flex-basis: 100%;
   }
-  .week-toolbar h2 {
-    flex: 1 1 11rem;
-    font-size: 0.875rem;
+  .planner-command-bar .week-toolbar h2 {
+    flex-basis: min-content;
   }
   .week-arrows {
     flex-shrink: 0;
   }
   .week-toolbar .current-week-button {
+    min-width: 44px;
     max-width: 100%;
   }
   .week-toolbar .week-date-picker {
@@ -370,15 +370,18 @@
   }
   .planner-command-bar .planner-actions {
     width: 100%;
+    align-items: stretch;
     justify-content: flex-end;
   }
   .planner-command-bar .planner-actions > .button {
-    flex: 1 1 9rem;
+    flex: 1 1 8rem;
     min-width: 0;
     font-size: 0.75rem;
     padding-inline: 0.5rem;
+    overflow-wrap: break-word;
   }
   .planner-zone {
+    margin-block: 0.5rem;
     text-align: left;
   }
   .planner-page .week-days .button {
@@ -596,17 +599,12 @@
   }
 }
 @media (max-width: 767px) {
-  .planner-command-bar .planner-view-switch {
-    width: 100%;
-    display: flex;
-  }
   .planner-browse-controls {
     width: 100%;
   }
   .planner-command-bar .planner-browse-controls .planner-view-switch {
-    flex: 1;
-    min-width: 0;
-    width: auto;
+    flex: 1 1 auto;
+    max-width: 100%;
   }
   .planner-browse-controls .planner-search-button {
     width: 44px;
@@ -617,10 +615,13 @@
     display: none;
   }
   .planner-view-switch .button {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-inline: 0.25rem;
-    white-space: normal;
+    flex: 1 0 auto;
+    min-width: 44px;
+    padding-inline: 0.375rem;
+    overflow-wrap: break-word;
+  }
+  .planner-view-switch .button > svg {
+    display: none;
   }
   .month-day,
   .month-placeholder {

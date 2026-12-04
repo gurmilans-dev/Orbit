@@ -9,6 +9,12 @@ scores, streaks or productivity pressure.
 
 ## Current development phase
 
+**Mobile Planner toolbar (2026-12-04).** Readable view labels and aligned
+actions fit at 320px. The isolated production build and lint passed. Playwright
+passed all 60 cases in `planner-month`, `planner-mobile-views` and `planner`
+across Chromium, Firefox and WebKit, including 200% text and keyboard use.
+Visual checks used 320, 375 and 414px viewports.
+
 **Appointment locations (2026-12-03).** The feature branch adds an optional
 place to the appointment editor, details, reviewed ICS import and local search.
 Google Maps and Apple Maps receive a destination only when the user requests
