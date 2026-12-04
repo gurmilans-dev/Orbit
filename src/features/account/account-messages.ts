@@ -19,7 +19,7 @@ export const accountMessages = defineMessages(
     sent: 'Verification email accepted for sending. Check your inbox and spam folder.',
     checkEmail: 'Check your email',
     registrationSent:
-      'Registration request completed. Check your email to verify a new account, or sign in if you already registered.',
+      'Registration request received. Check your email to verify a new account, or sign in if you already registered.',
     recoverySent:
       'Request received. If an account exists for this address, you will receive a recovery link shortly. Check spam too; wait a few minutes before trying again.',
     registrationHelp:
@@ -28,7 +28,7 @@ export const accountMessages = defineMessages(
     close: 'Close',
     pending: {
       login: 'Signing in…',
-      register: 'Creating account and sending email…',
+      register: 'Submitting registration…',
       forgot: 'Sending recovery email…',
       verify: 'Verifying email…',
       reset: 'Changing password…',
@@ -142,7 +142,7 @@ export const accountMessages = defineMessages(
     sent: 'Email di verifica accettata per l’invio. Controlla la posta in arrivo e lo spam.',
     checkEmail: 'Controlla la tua email',
     registrationSent:
-      'Richiesta di registrazione completata. Controlla l’email per verificare un nuovo account, oppure accedi se sei già registrato.',
+      'Richiesta di registrazione ricevuta. Controlla l’email per verificare un nuovo account, oppure accedi se sei già registrato.',
     recoverySent:
       'Richiesta ricevuta. Se esiste un account con questo indirizzo, riceverai a breve un link di recupero. Controlla anche lo spam; attendi qualche minuto prima di riprovare.',
     registrationHelp:
@@ -152,7 +152,7 @@ export const accountMessages = defineMessages(
     close: 'Chiudi',
     pending: {
       login: 'Accesso in corso…',
-      register: 'Creazione account e invio email…',
+      register: 'Invio richiesta di registrazione…',
       forgot: 'Invio email di recupero…',
       verify: 'Verifica email in corso…',
       reset: 'Modifica password…',

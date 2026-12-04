@@ -277,7 +277,7 @@ test('month and week navigation handle the first and last supported calendar dat
   ).toBeVisible();
 });
 
-for (const width of [320, 375, 768, 1024, 1440]) {
+for (const width of [320, 360, 375, 390, 414, 768, 1024, 1440]) {
   test(`month reflow, touch targets and accessibility at ${width}px in both languages and themes`, async ({
     page,
   }, testInfo) => {

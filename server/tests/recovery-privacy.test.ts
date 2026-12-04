@@ -45,6 +45,7 @@ void test('known/unknown recovery replies are identical while SMTP is blocked or
       email,
       password: 'Synthetic orbit passphrase!',
     });
+    await until(() => Promise.resolve(messages.length === 1));
     failing = true;
     const known = await device.response('auth/forgot', { email });
     assert.equal(known.statusCode, 202);
@@ -375,9 +376,9 @@ void test('restart resumes a durable request through the actual account sender a
     });
     await enqueueRecovery(f.pool, email);
     // A new service instance represents the API restarting after an accepted request.
-    stop = authService(f.pool, f.env, sender).startRecovery();
+    stop = authService(f.pool, f.env, sender).startAccountMail();
     await until(() => Promise.resolve(messages.length === 2));
-    assert.match(messages[1] ?? '', /reset=[a-f0-9]{64}/);
+    assert.ok(messages.some((text) => /reset=[a-f0-9]{64}/.test(text)));
     await stop();
     stop = undefined;
     assert.equal(

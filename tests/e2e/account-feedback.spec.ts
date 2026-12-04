@@ -24,8 +24,8 @@ for (const language of ['en', 'it'] as const) {
       if (attempts === 1) {
         await wait;
         await route.fulfill({
-          status: 503,
-          json: { code: 'email_delivery_failed' },
+          status: 500,
+          json: { code: 'server_unavailable' },
         });
       } else await route.fulfill({ status: 202, json: { ok: true } });
     });
@@ -40,14 +40,14 @@ for (const language of ['en', 'it'] as const) {
       .fill('Synthetic orbit passphrase!');
     await dialog.getByRole('button', { name: create, exact: true }).click();
     await expect(dialog.getByRole('status')).toContainText(
-      it ? 'invio email' : 'sending email',
+      it ? 'richiesta di registrazione' : 'Submitting registration',
     );
     await expect(dialog.locator('button[type=submit]')).toBeDisabled();
     await expect(email).toBeDisabled();
     expect(attempts).toBe(1);
     finish();
     await expect(dialog.getByRole('alert')).toContainText(
-      it ? 'non è riuscito a inviare' : 'could not send',
+      it ? 'Il server non è disponibile' : 'The server is unavailable',
     );
     await expect(email).toHaveValue('synthetic-feedback@example.test');
     await expect(dialog.getByLabel('Password', { exact: true })).toHaveValue(

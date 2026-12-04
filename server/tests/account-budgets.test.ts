@@ -10,6 +10,8 @@ import { jsonBytes } from '../account-budgets';
 import { passwordWork } from '../password-work';
 import { HttpError } from '../errors';
 import { migrate } from '../migrate';
+import { authService } from '../auth';
+import { enqueueRecovery } from '../recovery';
 import {
   emptySnapshot,
   type Mutation,
@@ -556,7 +558,8 @@ void test('history entry and bulk record limits reject atomically while acknowle
 void test('additive SQL upgrade preserves existing users, sessions, tokens, records and idempotent history and is restart-safe', async () => {
   const f = await fixture(undefined, undefined, undefined, {}, false);
   try {
-    const { account, device } = await user(f.app);
+    const stop = authService(f.pool, f.env).startAccountMail();
+    const { account, device, email } = await user(f.app).finally(stop);
     const g = group([mutation(task())]);
     const accepted = await push(device, account.id, g);
     const tables = [
@@ -575,15 +578,37 @@ void test('additive SQL upgrade preserves existing users, sessions, tokens, reco
     for (const table of [
       'account_request_budgets',
       'account_sync_budgets',
+      'verification_requests',
       'recovery_requests',
       'recovery_queue_guard',
     ])
       await f.pool.execute(`DROP TABLE ${table}`);
     await f.pool.execute(
-      "DELETE FROM schema_migrations WHERE name='003_account_budgets_and_recovery.sql'",
+      "DELETE FROM schema_migrations WHERE name IN ('003_account_budgets_and_recovery.sql','004_verification_queue.sql')",
     );
     await migrate(f.pool);
     await migrate(f.pool);
+    // A deployed migration-003 database may already have recovery mail waiting.
+    await enqueueRecovery(f.pool, email);
+    const queuedRecovery = await rows(
+      f.pool,
+      'SELECT * FROM recovery_requests',
+    );
+    await f.pool.execute('DROP TABLE verification_requests');
+    await f.pool.execute('DELETE FROM recovery_queue_guard WHERE id=2');
+    await f.pool.execute(
+      "DELETE FROM schema_migrations WHERE name='004_verification_queue.sql'",
+    );
+    await migrate(f.pool);
+    await migrate(f.pool);
+    assert.deepEqual(
+      await rows(f.pool, 'SELECT * FROM recovery_requests'),
+      queuedRecovery,
+    );
+    assert.deepEqual(
+      await rows(f.pool, 'SELECT email FROM verification_requests'),
+      [],
+    );
     assert.deepEqual(
       await Promise.all(
         tables.map((table) => rows(f.pool, `SELECT * FROM ${table}`)),

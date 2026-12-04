@@ -180,6 +180,11 @@ test('build inspection rejects leaked secrets and altered legal notices', async 
     'licenses/dependencies.txt',
   ])
     await writeFile(resolve(root, 'dist', name), 'fixture\n');
+  await writeFile(resolve(root, 'LICENSE'), 'Orbit license\n');
+  await writeFile(
+    resolve(root, 'dist/licenses/orbit-LICENSE.txt'),
+    'Orbit license\n',
+  );
   for (const name of [
     'geist-OFL.txt',
     'bricolage-grotesque-OFL.txt',
@@ -198,9 +203,20 @@ test('build inspection rejects leaked secrets and altered legal notices', async 
     'const leaked = "private-fixture-value";',
   );
   await writeFile(resolve(root, 'dist/licenses/geist-OFL.txt'), 'altered\n');
+  await writeFile(
+    resolve(root, 'dist/licenses/orbit-LICENSE.txt'),
+    'altered\n',
+  );
   const issues = await inspectBuild(root);
   assert.ok(issues.some((issue) => issue.rule === 'build-secret'));
   assert.ok(issues.some((issue) => issue.rule === 'license-integrity'));
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.rule === 'license-integrity' &&
+        issue.path === 'licenses/orbit-LICENSE.txt',
+    ),
+  );
   assert.ok(!JSON.stringify(issues).includes('private-fixture-value'));
 });
 

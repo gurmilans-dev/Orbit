@@ -20,7 +20,7 @@ export async function createApp(
   pool: DatabasePool = createPool(env),
   notificationSender?: PushSender,
   mailSender?: AccountMailSender,
-  options: { recoveryPolling?: boolean } = {},
+  options: { accountMailPolling?: boolean } = {},
 ) {
   const app = Fastify({
     bodyLimit: 16 * 1024,
@@ -76,9 +76,10 @@ export async function createApp(
   });
   const auth = authService(pool, env, mailSender);
   auth.routes(app);
-  let stopRecovery: (() => Promise<void>) | undefined;
+  let stopAccountMail: (() => Promise<void>) | undefined;
   app.addHook('onReady', () => {
-    if (options.recoveryPolling !== false) stopRecovery = auth.startRecovery();
+    if (options.accountMailPolling !== false)
+      stopAccountMail = auth.startAccountMail();
     return Promise.resolve();
   });
   let activeBulk = 0;
@@ -175,7 +176,7 @@ export async function createApp(
     );
   }
   app.addHook('onClose', async () => {
-    await stopRecovery?.();
+    await stopAccountMail?.();
     await pool.end();
   });
   return app;

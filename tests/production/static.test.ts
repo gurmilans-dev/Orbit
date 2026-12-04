@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { fixture, Device, user } from '../../server/tests/helpers';
 import { createApp } from '../../server/app';
 import { createPool } from '../../server/database';
+import { createAccountMailSender } from '../../server/mail';
 
 void test('production serves the built PWA and API from one origin with correct MIME/cache policy and secure cookies', async () => {
   const f = await fixture();
@@ -11,6 +12,9 @@ void test('production serves the built PWA and API from one origin with correct 
   const app = await createApp(
     { ...f.env, NODE_ENV: 'production', APP_ORIGIN: origin },
     createPool(f.env),
+    undefined,
+    // Keep the entire account flow on this API while sending only to local Mailpit.
+    createAccountMailSender(f.env),
   );
   try {
     const index = await app.inject('/');
@@ -80,7 +84,7 @@ void test('production serves the built PWA and API from one origin with correct 
     assert.ok(traversal.statusCode < 500);
     if (traversal.statusCode === 200) assert.equal(traversal.body, index.body);
     assert.ok(!traversal.body.includes('MYSQL_PASSWORD'));
-    const account = await user(f.app);
+    const account = await user(app, true, origin);
     const device = new Device(app, origin);
     const login = await device.response('auth/login', {
       email: account.email,

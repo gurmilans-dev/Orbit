@@ -160,6 +160,7 @@ export async function inspectBuild(root, directory = 'dist') {
     'manifest.webmanifest',
     'sw.js',
     'licenses/dependencies.txt',
+    'licenses/orbit-LICENSE.txt',
     'licenses/geist-OFL.txt',
     'licenses/bricolage-grotesque-OFL.txt',
     'licenses/workbox-LICENSE.txt',
@@ -176,14 +177,18 @@ export async function inspectBuild(root, directory = 'dist') {
       });
     }
   }
-  for (const name of [
-    'geist-OFL.txt',
-    'bricolage-grotesque-OFL.txt',
-    'workbox-LICENSE.txt',
+  for (const [name, sourcePath] of [
+    ['orbit-LICENSE.txt', 'LICENSE'],
+    ['geist-OFL.txt', 'public/licenses/geist-OFL.txt'],
+    [
+      'bricolage-grotesque-OFL.txt',
+      'public/licenses/bricolage-grotesque-OFL.txt',
+    ],
+    ['workbox-LICENSE.txt', 'public/licenses/workbox-LICENSE.txt'],
   ]) {
     try {
       const [source, built] = await Promise.all([
-        readFile(resolve(root, 'public/licenses', name)),
+        readFile(resolve(root, sourcePath)),
         readFile(resolve(folder, 'licenses', name)),
       ]);
       if (!source.equals(built))

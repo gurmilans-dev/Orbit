@@ -9,6 +9,24 @@ scores, streaks or productivity pressure.
 
 ## Current development phase
 
+**Publication candidate remediation (2026-12-04).** The mobile Planner reserves
+room for Search and Import at 320px. Registration queues verification in MySQL
+and responds without waiting on SMTP. Signed-in resend retains direct feedback.
+Migration 004 leaves the recovery queue intact. Argon2 0.45.2 writes canonical
+hashes. The production frontend includes the original MIT notice.
+
+The local candidate passed `pnpm quality:check` (269 app and ten tooling tests),
+`pnpm test:server` (48), `pnpm test:sync` (nine client and 17 MySQL),
+`pnpm test:e2e --workers=2` (522 across Chromium, Firefox and WebKit),
+`pnpm test:production:browser` (six), and `pnpm test:pwa` (40 with two existing
+simulated-push skips). The Ubuntu browser probe reproduced the original toolbar
+wrap and confirmed the candidate fits at 320px in both languages on all three
+engines. Account checks used disposable MySQL and Mailpit.
+
+The candidate requires both hosted workflows on the exact commit before source
+publication. The self-hosted instance and physical devices have their own
+verification gates. See [Publication](PUBLICATION.md) and DEC-051.
+
 **Mobile Planner toolbar (2026-12-04).** Readable view labels and aligned
 actions fit at 320px. The isolated production build and lint passed. Playwright
 passed all 60 cases in `planner-month`, `planner-mobile-views` and `planner`

@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -8,6 +9,17 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'orbit-license',
+      apply: 'build',
+      async generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'licenses/orbit-LICENSE.txt',
+          source: await readFile(new URL('./LICENSE', import.meta.url)),
+        });
+      },
+    },
     VitePWA({
       registerType: 'prompt',
       strategies: 'injectManifest',

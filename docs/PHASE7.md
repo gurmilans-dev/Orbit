@@ -58,14 +58,13 @@ Registration and recovery show progress, preserve failed inputs, and keep an exp
 can sign in or recover their password there. A successful SMTP request means the mail
 service accepted the message, not that it reached the inbox; check spam too.
 
-If the initial email failed after account creation, registering again with the **same
-email and password** retries verification for that unverified account. It preserves
-the account and does not create a duplicate. A verified account or mismatching password
-gets the same generic registration response without sending another message. Alternatively,
-sign in to an unverified account and use **Resend verification email**.
+Registration confirms the request before SMTP delivery. Orbit retries a failed queued
+verification. An unverified user can request verification again with the same email
+and password, subject to the queue cooldown, or sign in and use
+**Resend verification email** for immediate delivery feedback.
 
-Registration and signed-in resend SMTP failures return `503 email_delivery_failed`; the API terminal records only a
-safe category, such as `EAUTH` or `ETIMEDOUT`, never addresses, passwords, tokens or raw
+A signed-in resend SMTP failure returns `503 email_delivery_failed`. The API terminal
+records a safe category, such as `EAUTH` or `ETIMEDOUT`, without addresses, passwords, tokens or raw
 SMTP responses. Check server-side `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, optional
 `SMTP_USER`/`SMTP_PASSWORD`, and `MAIL_FROM`, then restart `pnpm start` to load changes.
 For Gmail, use port 465, `SMTP_SECURE=true`, and an app password for the SMTP user.
@@ -76,9 +75,10 @@ turn stalled requests into retry feedback. Synchronization keeps its existing ti
 Anonymous password recovery now returns a uniform `202` after durable enqueue,
 independently of account existence or SMTP availability. The API retries delivery
 asynchronously; the dialog confirms the request without claiming the email arrived.
-Migration 003 also adds shared request and atomic data/history budgets. Apply
-`pnpm db:migrate` before restarting the API; no new `.env` values or separate recovery
-worker command are required. See [recovery and quota operations](CONFIGURATION.md#private-password-recovery).
+Migration 003 adds shared request and atomic data/history budgets. Migration 004
+adds the registration verification queue. Apply `pnpm db:migrate` before restarting
+the API with the updated code. The API runs both queues with the existing SMTP
+configuration. See [account email operations](CONFIGURATION.md#private-password-recovery).
 
 Focused checks (synthetic isolated MySQL data and Mailpit, never real recipients):
 

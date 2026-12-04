@@ -17,7 +17,11 @@ import {
 import type { Config } from './config';
 import { rows, transaction, type DatabasePool } from './database';
 import { HttpError } from './errors';
-import { enqueueRecovery, recoveryRunner } from './recovery';
+import {
+  enqueueRecovery,
+  enqueueVerification,
+  recoveryRunner,
+} from './recovery';
 import { passwordWork } from './password-work';
 import {
   createAccountMailSender,
@@ -146,17 +150,38 @@ export function authService(
   }
   async function emailToken(user: User, purpose: 'verify' | 'reset') {
     const token = opaque();
-    // Commit before email delivery. A delivery error is visible; a resend can safely recover.
-    await transaction(pool, async (connection) => {
-      await connection.execute(
-        'DELETE FROM email_tokens WHERE user_id=? AND purpose=?',
-        [user.id, purpose],
-      );
+    const issued = await transaction(pool, async (connection) => {
+      if (purpose === 'verify') {
+        const [current] = await rows<RowDataPacket & { verified: number }>(
+          connection,
+          'SELECT verified FROM users WHERE id=? FOR UPDATE',
+          [user.id],
+        );
+        if (!current || current.verified) return false;
+        // A queued attempt and a signed-in resend can deliver concurrently.
+        // Preserve the most recent prior link until one of the two links is used.
+        const [previous] = await rows<RowDataPacket & { token_hash: string }>(
+          connection,
+          "SELECT token_hash FROM email_tokens WHERE user_id=? AND purpose='verify' AND expires_at>UTC_TIMESTAMP(3) ORDER BY expires_at DESC,token_hash DESC LIMIT 1",
+          [user.id],
+        );
+        await connection.execute(
+          "DELETE FROM email_tokens WHERE user_id=? AND purpose='verify' AND token_hash<>?",
+          [user.id, previous?.token_hash ?? ''],
+        );
+      } else {
+        await connection.execute(
+          "DELETE FROM email_tokens WHERE user_id=? AND purpose='reset'",
+          [user.id],
+        );
+      }
       await connection.execute(
         'INSERT INTO email_tokens (token_hash,user_id,purpose,expires_at) VALUES (?,?,?,DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? MINUTE))',
         [digest(token), user.id, purpose, purpose === 'verify' ? 1440 : 30],
       );
+      return true;
     });
+    if (!issued) return;
     const url = `${env.APP_ORIGIN}/#/settings?${purpose}=${token}`;
     try {
       await sendMail({
@@ -169,7 +194,12 @@ export function authService(
         text: `Orbit\n${purpose === 'verify' ? 'Verify your email / Verifica la tua email' : 'Reset your password / Reimposta la password'}:\n${url}\n\nIf you did not request this, ignore this email. / Se non hai richiesto questa email, ignorala.`,
       });
     } catch (error) {
-      throw emailDeliveryError(error);
+      const failure = emailDeliveryError(error);
+      if (purpose === 'verify')
+        await pool.execute('DELETE FROM email_tokens WHERE token_hash=?', [
+          digest(token),
+        ]);
+      throw failure;
     }
   }
   function routes(app: FastifyInstance) {
@@ -219,35 +249,47 @@ export function authService(
       config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
     };
     app.post('/api/v1/auth/register', limited, async (request, reply) => {
-      reply.code(202);
       const input = credentialsSchema.parse(request.body);
-      const existing = await rows<User>(
+      const [previous] = await rows<User>(
         pool,
         'SELECT * FROM users WHERE email=?',
         [input.email],
       );
-      const previous = existing[0];
-      if (previous) {
-        // A failed first delivery must be recoverable without creating another account.
-        // Only someone who knows its password can resend through registration.
-        const valid = await passwordWork(() =>
+      // Both paths perform one Argon2 operation. SMTP is never part of this response.
+      const passwordHash = previous
+        ? undefined
+        : await hashPassword(input.password);
+      const valid =
+        previous &&
+        (await passwordWork(() =>
           verify(previous.password_hash, input.password),
-        );
-        if (valid && !previous.verified) await emailToken(previous, 'verify');
-        return { ok: true };
-      }
-      const id = randomUUID();
-      const passwordHash = await hashPassword(input.password);
+        ));
       try {
         await transaction(pool, async (connection) => {
-          await connection.execute(
-            'INSERT INTO users (id,email,password_hash) VALUES (?,?,?)',
-            [id, input.email, passwordHash],
-          );
-          await connection.execute(
-            'INSERT INTO sync_heads (user_id) VALUES (?)',
-            [id],
-          );
+          let eligible = false;
+          if (passwordHash) {
+            const id = randomUUID();
+            await connection.execute(
+              'INSERT INTO users (id,email,password_hash) VALUES (?,?,?)',
+              [id, input.email, passwordHash],
+            );
+            await connection.execute(
+              'INSERT INTO sync_heads (user_id) VALUES (?)',
+              [id],
+            );
+            eligible = true;
+          } else if (valid && previous && !previous.verified) {
+            const [current] = await rows<User>(
+              connection,
+              'SELECT * FROM users WHERE id=? FOR UPDATE',
+              [previous.id],
+            );
+            eligible =
+              !!current &&
+              !current.verified &&
+              current.password_hash === previous.password_hash;
+          }
+          await enqueueVerification(connection, input.email, eligible);
         });
       } catch (error) {
         // Another registration may win after the initial lookup. Its transaction owns delivery.
@@ -262,14 +304,10 @@ export function authService(
             ])
           ).length
         )
-          return { ok: true };
-        throw error;
+          return reply.code(202).send({ ok: true });
+        else throw error;
       }
-      const user = (
-        await rows<User>(pool, 'SELECT * FROM users WHERE id=?', [id])
-      )[0];
-      if (!user) throw new Error('Account creation failed');
-      await emailToken(user, 'verify');
+      reply.code(202);
       return { ok: true };
     });
     app.post('/api/v1/auth/login', limited, async (request, reply) => {
@@ -338,6 +376,19 @@ export function authService(
             ? await hashPassword(resetSchema.parse(request.body).password)
             : '';
         await transaction(pool, async (connection) => {
+          if (purpose === 'verify') {
+            const [candidate] = await rows<RowDataPacket & { user_id: string }>(
+              connection,
+              "SELECT user_id FROM email_tokens WHERE token_hash=? AND purpose='verify' AND expires_at>UTC_TIMESTAMP(3)",
+              [digest(input.token)],
+            );
+            if (!candidate) throw new HttpError(400, 'token_expired');
+            // Use the issuer's lock order. Recheck the token after obtaining the user lock.
+            await connection.execute(
+              'SELECT id FROM users WHERE id=? FOR UPDATE',
+              [candidate.user_id],
+            );
+          }
           const token = (
             await rows<RowDataPacket & { user_id: string }>(
               connection,
@@ -373,14 +424,25 @@ export function authService(
       });
     }
   }
-  const startRecovery = () =>
-    recoveryRunner(pool, async (email) => {
-      const [user] = await rows<User>(
+  const startAccountMail = () => {
+    const runner = (purpose: 'reset' | 'verify') =>
+      recoveryRunner(
         pool,
-        'SELECT * FROM users WHERE email=?',
-        [email],
+        async (email) => {
+          const [user] = await rows<User>(
+            pool,
+            'SELECT * FROM users WHERE email=?',
+            [email],
+          );
+          if (user) await emailToken(user, purpose);
+        },
+        purpose === 'reset' ? 'recovery' : 'verification',
       );
-      if (user) await emailToken(user, 'reset');
-    });
-  return { routes, requireAccount, requireSession, startRecovery };
+    const stopRecovery = runner('reset');
+    const stopVerification = runner('verify');
+    return async () => {
+      await Promise.all([stopRecovery(), stopVerification()]);
+    };
+  };
+  return { routes, requireAccount, requireSession, startAccountMail };
 }

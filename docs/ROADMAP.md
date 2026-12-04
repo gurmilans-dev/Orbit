@@ -17,6 +17,10 @@ security thresholds and narrow Oracle exceptions. [Publication](PUBLICATION.md)
 owns the remaining source-release gates. Stable release and production deployment
 remain separate.
 
+The 2026-12-04 follow-up addresses the 320px Planner regression, SMTP-independent
+registration and Argon2 hash encoding on the publication candidate. DEC-051
+records the email and password compatibility decisions.
+
 ## Owner request — Reviewed ICS invitation import (2026-12-01)
 
 **Status:** Implemented and locally verified (2026-12-01); installed at the owner's

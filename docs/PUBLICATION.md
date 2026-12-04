@@ -18,6 +18,12 @@ cases. Backend, unit, source and container checks passed on the same commit.
 Use the Actions dashboard for later commits. The verification notes below document
 earlier snapshots.
 
+The 2026-12-04 remediation candidate addresses the Chromium phone layout failure
+at 320px, anonymous registration's dependency on SMTP and Argon2's PHC encoding.
+The private branch requires both workflows on its exact commit. Before upgrading
+an instance separately, apply migration 004 and verify account email and device
+update behavior with the operator's deployment settings.
+
 ## Scope and rights
 
 - Orbit-owned work uses [MIT](../LICENSE), chosen through the owner's delegated

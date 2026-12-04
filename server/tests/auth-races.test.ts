@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import { hash, argon2id } from 'argon2';
 import type { RowDataPacket } from 'mysql2/promise';
-import { fixture, user, Device } from './helpers';
+import { fixture, user, Device, emailToken } from './helpers';
+import { authService } from '../auth';
 import { rows } from '../database';
 
 void test('a login verified before a concurrent password reset cannot issue a session after the reset commits', async () => {
-  const f = await fixture(undefined, undefined, undefined, {}, false);
+  const f = await fixture();
   const connection = await f.pool.getConnection();
   let pending: ReturnType<Device['response']> | undefined;
   try {
@@ -75,20 +77,11 @@ void test('a login verified before a concurrent password reset cannot issue a se
 });
 
 void test('simultaneous registration retries return the generic accepted response and create one complete account', async () => {
-  const sent: string[] = [];
-  const f = await fixture(
-    undefined,
-    undefined,
-    (message) => {
-      sent.push(message.text);
-      return Promise.resolve();
-    },
-    {},
-    false,
-  );
+  const f = await fixture(undefined, undefined, undefined, {}, false);
+  let stop: (() => Promise<void>) | undefined;
   try {
     const body = {
-      email: 'synthetic-registration-race@example.test',
+      email: `synthetic-registration-race-${randomUUID()}@example.test`,
       password: 'Synthetic orbit passphrase!',
     };
     const responses = await Promise.all(
@@ -106,13 +99,22 @@ void test('simultaneous registration retries return the generic accepted respons
       (await rows(f.pool, 'SELECT user_id FROM sync_heads')).length,
       1,
     );
-    assert.equal(sent.length, 1);
-    const token = sent[0]?.match(/verify=([a-f0-9]{64})/)?.[1];
-    assert.ok(token);
+    assert.equal(
+      (
+        await rows(
+          f.pool,
+          "SELECT request_id FROM verification_requests WHERE status='pending'",
+        )
+      ).length,
+      1,
+    );
+    stop = authService(f.pool, f.env).startAccountMail();
+    const token = await emailToken(body.email, 'verify');
     const device = new Device(f.app);
     await device.request('auth/verify', { token });
     assert.equal((await device.login(body.email)).verified, true);
   } finally {
+    await stop?.();
     await f.close();
   }
 });

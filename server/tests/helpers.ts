@@ -21,7 +21,7 @@ export async function fixture(
   push?: { publicKey: string; privateKey: string; sender?: PushSender },
   mailSender?: AccountMailSender,
   overrides: Partial<Config> = {},
-  recoveryPolling = true,
+  accountMailPolling = true,
 ) {
   const name = `orbit_test_${process.pid}_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
   const env = {
@@ -50,7 +50,7 @@ export async function fixture(
   try {
     await migrate(pool);
     app = await createApp(env, pool, push?.sender, mailSender, {
-      recoveryPolling,
+      accountMailPolling,
     });
   } catch (error) {
     // Failed setup must not leave a pool, an admin connection or a disposable database behind.

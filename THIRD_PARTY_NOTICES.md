@@ -6,7 +6,8 @@ dependencies' own licenses or grant rights in third-party marks.
 
 ## Distributed frontend
 
-The production build writes bundled JavaScript dependency notices to
+The production build includes the Orbit MIT license at
+`dist/licenses/orbit-LICENSE.txt` and bundled JavaScript dependency notices at
 `dist/licenses/dependencies.txt`. Original Bricolage Grotesque and Geist font
 notices (SIL OFL 1.1) and the Workbox notice (MIT) are copied from
 [`public/licenses/`](public/licenses). Preserve these files when distributing the app.

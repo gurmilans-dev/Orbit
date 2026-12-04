@@ -1,90 +1,162 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { RowDataPacket } from 'mysql2/promise';
-import { Device, fixture } from './helpers';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Device, emailToken, fixture } from './helpers';
+import { authService, digest } from '../auth';
 import { rows } from '../database';
-import type { AccountMailSender } from '../mail';
+import { config } from '../config';
+import { createAccountMailSender } from '../mail';
 
-void test('failed email delivery preserves one account and registration retry recovers without exposing another account', async () => {
-  let fail = true;
-  const delivered: Parameters<AccountMailSender>[0][] = [];
-  const f = await fixture(undefined, undefined, (message) => {
-    if (fail)
-      throw Object.assign(
-        new Error('Private SMTP response must not reach the client'),
-        { code: 'EAUTH' },
-      );
-    delivered.push(message);
-    return Promise.resolve();
+async function until(check: () => Promise<boolean>) {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    if (await check()) return;
+    await delay(25);
+  }
+  assert.fail('Synthetic verification queue did not reach the expected state');
+}
+
+void test('registration stays uniform while verification mail is blocked, times out and retries after a restart', async () => {
+  const credentials = {
+    email: `synthetic-email-${randomUUID()}@example.test`,
+    password: 'Synthetic orbit passphrase!',
+  };
+  const mailpit = createAccountMailSender(config());
+  const offline = Error('Synthetic private SMTP response', {
+    cause: credentials.email,
   });
+  let release = () => {};
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let started = false;
+  let stop: (() => Promise<void>) | undefined;
+  const f = await fixture(undefined, undefined, undefined, {}, false);
   try {
     const device = new Device(f.app);
-    const credentials = {
-      email: 'synthetic-email-retry@example.test',
-      password: 'Synthetic orbit passphrase!',
-    };
-    const rejected = await device.response('auth/register', credentials);
-    assert.equal(rejected.statusCode, 503);
-    assert.deepEqual(rejected.json(), { code: 'email_delivery_failed' });
-    const users = await rows<RowDataPacket & { id: string; verified: number }>(
-      f.pool,
-      'SELECT id,verified FROM users',
-    );
-    assert.equal(users.length, 1);
-    assert.equal(users[0]?.verified, 0);
-    assert.equal(delivered.length, 0);
-
-    fail = false;
-    // Do not let someone who knows only the email trigger a resend or discover its status.
-    assert.equal(
-      (
-        await device.response('auth/register', {
-          ...credentials,
-          password: 'Another valid password!',
-        })
-      ).statusCode,
-      202,
-    );
-    assert.equal(delivered.length, 0);
-    const retried = await device.response('auth/register', credentials);
-    assert.equal(retried.statusCode, 202);
-    assert.deepEqual(retried.json(), { ok: true });
-    assert.equal(delivered.length, 1);
+    const accepted = await device.response('auth/register', credentials);
+    assert.equal(accepted.statusCode, 202);
+    assert.deepEqual(accepted.json(), { ok: true });
+    assert.equal(accepted.headers['set-cookie'], undefined);
+    assert.equal(accepted.headers['cache-control'], 'no-store');
     assert.equal((await rows(f.pool, 'SELECT id FROM users')).length, 1);
-    const token = delivered[0]?.text.match(/verify=([a-f0-9]{64})/)?.[1];
-    assert.ok(token);
+    assert.equal(
+      (await rows(f.pool, 'SELECT user_id FROM sync_heads')).length,
+      1,
+    );
+    assert.equal(
+      (await rows(f.pool, 'SELECT token_hash FROM email_tokens')).length,
+      0,
+    );
+
+    stop = authService(f.pool, f.env, async () => {
+      started = true;
+      await blocked;
+      throw Object.assign(offline, { code: 'ETIMEDOUT' });
+    }).startAccountMail();
+    await until(() => Promise.resolve(started));
+
+    // Both responses must complete while delivery to the first address is still blocked.
+    const replies = await Promise.all([
+      device.response('auth/register', credentials),
+      device.response('auth/register', {
+        ...credentials,
+        password: 'Another valid passphrase!',
+      }),
+      device.response('auth/register', {
+        ...credentials,
+        email: `synthetic-email-${randomUUID()}@example.test`,
+      }),
+    ]);
+    assert.ok(
+      replies.every(
+        (reply) => reply.statusCode === 202 && reply.body === accepted.body,
+      ),
+    );
+    const pending = await rows(
+      f.pool,
+      'SELECT status,attempts FROM verification_requests',
+    );
+    assert.equal(pending.length, 2);
+    assert.ok(
+      pending.some((job) => job.status === 'sending' && job.attempts === 1),
+    );
+    release();
+    await stop();
+    stop = undefined;
+    const retried = await rows(
+      f.pool,
+      'SELECT status,attempts FROM verification_requests WHERE address_hash=?',
+      [digest(credentials.email)],
+    );
+    assert.deepEqual(retried, [{ status: 'pending', attempts: 1 }]);
+
+    // Advance only the synthetic queue's next-attempt timestamp before restarting it.
+    await f.pool.execute('UPDATE verification_requests SET next_attempt=0');
+    stop = authService(f.pool, f.env, mailpit).startAccountMail();
+    const token = await emailToken(credentials.email, 'verify');
+    await device.request('auth/verify', { token });
     assert.equal(
       (await device.response('auth/verify', { token })).statusCode,
-      200,
+      400,
+    );
+    const verified = await device.response('auth/register', credentials);
+    assert.equal(verified.statusCode, accepted.statusCode);
+    assert.equal(verified.body, accepted.body);
+    await until(
+      async () =>
+        (
+          await rows(
+            f.pool,
+            'SELECT email FROM verification_requests WHERE email IS NOT NULL',
+          )
+        ).length === 0,
+    );
+
+    for (let i = 0; i < 10; i++) {
+      const response = await device.response('auth/register', credentials);
+      assert.equal(response.statusCode, i < 5 ? 202 : 429);
+    }
+    assert.equal((await rows(f.pool, 'SELECT id FROM users')).length, 2);
+    assert.equal(
+      (
+        await rows(
+          f.pool,
+          'SELECT token_hash FROM email_tokens WHERE token_hash=?',
+          [digest(token)],
+        )
+      ).length,
+      0,
     );
     assert.equal(
-      (await device.response('auth/register', credentials)).statusCode,
-      202,
+      (await new Device(f.app).response('auth/resend', {})).statusCode,
+      401,
     );
-    assert.equal(delivered.length, 1);
   } finally {
+    release();
+    await stop?.();
     await f.close();
   }
 });
 
-void test('resend reports SMTP failure, remains retryable and keeps verification single use', async () => {
+void test('a signed-in resend keeps actionable failure feedback and verification consumes both pending links', async () => {
+  const email = `synthetic-resend-${randomUUID()}@example.test`;
+  const mailpit = createAccountMailSender(config());
   let fail = false;
-  const delivered: Parameters<AccountMailSender>[0][] = [];
-  const f = await fixture(undefined, undefined, (message) => {
+  const f = await fixture(undefined, undefined, async (message) => {
     if (fail)
-      throw Object.assign(new Error('Synthetic timeout'), {
-        code: 'ETIMEDOUT',
+      throw Object.assign(new Error('Synthetic SMTP unavailable'), {
+        code: 'ECONNECTION',
       });
-    delivered.push(message);
-    return Promise.resolve();
+    await mailpit(message);
   });
   try {
     const device = new Device(f.app);
-    const email = 'synthetic-resend@example.test';
     await device.request('auth/register', {
       email,
       password: 'Synthetic orbit passphrase!',
     });
+    const first = await emailToken(email, 'verify');
     await device.login(email);
     fail = true;
     const response = await device.response('auth/resend', {});
@@ -92,12 +164,15 @@ void test('resend reports SMTP failure, remains retryable and keeps verification
     assert.deepEqual(response.json(), { code: 'email_delivery_failed' });
     fail = false;
     await device.request('auth/resend', {});
-    assert.equal(delivered.length, 2);
-    const token = delivered[1]?.text.match(/verify=([a-f0-9]{64})/)?.[1];
-    assert.ok(token);
-    await device.request('auth/verify', { token });
+    const second = await emailToken(email, 'verify', first);
+    assert.notEqual(first, second);
+    await device.request('auth/verify', { token: first });
     assert.equal(
-      (await device.response('auth/verify', { token })).statusCode,
+      (await device.response('auth/verify', { token: second })).statusCode,
+      400,
+    );
+    assert.equal(
+      (await device.response('auth/verify', { token: first })).statusCode,
       400,
     );
   } finally {

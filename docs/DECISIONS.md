@@ -58,6 +58,7 @@ directions. Do not recycle IDs or log routine implementation details.
 | [DEC-048](#dec-048--reviewed-local-icalendar-import)                            | Reviewed local iCalendar import                    | Accepted              |
 | [DEC-049](#dec-049--publication-dependency-remediation)                         | Publication dependency remediation                 | Accepted              |
 | [DEC-050](#dec-050--appointment-places-and-directions)                          | Appointment places and directions                  | Accepted              |
+| [DEC-051](#dec-051--private-registration-delivery-and-password-compatibility)   | Private registration and password compatibility    | Accepted              |
 
 ## DEC-001 — Local-first storage
 
@@ -1804,3 +1805,17 @@ and conflict choices involving hidden places require an updated client. Operatio
 identity is computed before enriching a legacy request. On upgrade, the client
 refreshes its server snapshot, replays its cursor and keeps its pending operations.
 See [sync operations](PHASE7.md) and [calendar import](ICS_IMPORT.md).
+
+## DEC-051 — Private registration delivery and password compatibility
+
+Accepted 2026-12-04 through the owner's final publication remediation request.
+Extend the queued SMTP policy of DEC-042 to registration verification. The API
+returns a generic accepted response after the database work. Migration 004
+keeps verification work separate from the existing recovery queue. First account
+creation and its pending verification share a database transaction when capacity
+is available. A signed-in resend keeps direct delivery feedback.
+
+Pin Argon2 0.45.2 for canonical PHC output. Existing Orbit hashes keep their
+parameters and remain valid. Registration and password resets generate the new
+encoding. Apply the migration before starting the updated API. [Account email
+operations](CONFIGURATION.md#private-password-recovery) describe the queue limits.

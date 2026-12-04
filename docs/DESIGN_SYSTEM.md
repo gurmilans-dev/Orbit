@@ -325,7 +325,8 @@ Current week when browsing another week, an icon disclosing the labelled native
 date picker, Calendar/Agenda and creation actions (DEC-039). The range omits the
 duplicate year within one year. Timezone appears once beneath it. On phones,
 Calendar, Agenda and Month use text labels in one row with the named search and
-import buttons. The two creation buttons share a row and match heights when one
+import buttons. On phones the two 44px icon controls have reserved space before
+the view switch sizes its translated labels. The two creation buttons share a row and match heights when one
 label wraps. The time grid remains a desktop presentation (DEC-045/046).
 At enlarged text, toolbar/creation controls wrap into full readable rows. Day cells
 keep a 2.75rem minimum width and the day strip scrolls locally when necessary;

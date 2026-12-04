@@ -140,6 +140,16 @@ error categories. SMTP acceptance is not inbox receipt; after a crash or ambiguo
 SMTP failure, delivery may repeat and the latest issued link is authoritative.
 Signed-in verification resend retains explicit, retryable SMTP feedback.
 
+Registration uses a separate queue with the same polling, lease, retry, cooldown
+and retention rules. Migration `004_verification_queue.sql` adds it without
+rewriting pending recovery requests. A valid registration request returns the
+same accepted response for new, verified and unverified addresses, even during
+an SMTP outage. Only a new account or an unverified account with matching
+credentials can schedule verification. If the verification queue is full,
+the API logs the condition for eligible requests and the signed-in resend
+remains available. A concurrent queued send and signed-in resend can leave up
+to two active verification links. Using one invalidates both.
+
 Focused regression commands (isolated synthetic MySQL/Mailpit fixtures):
 
 ```sh
